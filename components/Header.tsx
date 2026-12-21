@@ -5,7 +5,7 @@ import { useBag } from "./Bag";
 import { Bag, Close, Menu, WhatsApp } from "./Icons";
 import { Logo } from "./Logo";
 
-const links = [["#shop", "Shop"], ["#guide", "Umrah guide"], ["#packing", "Packing list"], ["#visit", "Visit us"]];
+const links = [["#studio", "3D view"], ["#shop", "Shop"], ["#guide", "Umrah guide"], ["#packing", "Packing list"], ["#visit", "Visit us"]];
 
 export function Header() {
   const { count, setOpen } = useBag();

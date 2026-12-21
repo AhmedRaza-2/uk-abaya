@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { railColours } from "@/lib/products";
-import { AddButton } from "./Bag";
+import { useBag } from "./Bag";
 
 export function Rail() {
+  const { setView } = useBag();
   const [i, setI] = useState(0);
   const c = railColours[i];
   return (
@@ -24,8 +25,8 @@ export function Rail() {
         <div className="swatches" role="group" aria-label="Abaya colours">
           {railColours.map((r, k) => <button key={r.id} style={{ background: r.hex }} aria-label={r.name} title={r.name} aria-pressed={k === i} onClick={() => setI(k)} />)}
         </div>
-        <AddButton id={c.id} />
-        <p className="fine">Send us your height and we will suggest a length.</p>
+        <button className="btn btn-solid" onClick={() => setView({ id: "abaya-plain", picks: [c.name] })}>Choose this colour</button>
+        <p className="fine">Next you pick a length, or ask us to suggest one from your height.</p>
       </div>
     </section>
   );

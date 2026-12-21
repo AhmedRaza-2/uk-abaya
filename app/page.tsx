@@ -6,13 +6,15 @@ import { WhatsApp } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { OpenNow } from "@/components/OpenNow";
 import { Packing } from "@/components/Packing";
+import { ProductView } from "@/components/ProductView";
 import { Rail } from "@/components/Rail";
 import { Shop } from "@/components/Shop";
+import { Studio } from "@/components/Studio";
 import { Visit } from "@/components/Visit";
 import { helloMessage, shop, waLink } from "@/lib/shop";
 
 const order = [
-  ["Build your list", "Add items to your bag, with any sizes or colours you want."],
+  ["Build your list", "Pick colours and lengths, look at pieces in 3D, and add them to your bag."],
   ["Send it on WhatsApp", "Your list arrives ready typed. We check stock and reply with prices and photos."],
   ["Pay and receive", "Agree payment with us in the chat, then collect from G-9 Markaz or arrange delivery."],
 ];
@@ -46,6 +48,7 @@ export default function Home() {
             <p className="hero-open"><OpenNow /></p>
           </div>
         </section>
+        <Studio />
         <Shop />
         <Rail />
         <Guide />
@@ -67,7 +70,7 @@ export default function Home() {
       <footer className="foot">
         <div className="wrap foot-in">
           <div><Logo tone="light" /><p>Abayas, hijabs and Umrah essentials in G-9 Markaz, Islamabad.</p></div>
-          <nav aria-label="Footer"><a href="#shop">Shop</a><a href="#guide">Umrah guide</a><a href="#packing">Packing list</a><a href="#visit">Visit us</a></nav>
+          <nav aria-label="Footer"><a href="#studio">3D view</a><a href="#shop">Shop</a><a href="#guide">Umrah guide</a><a href="#packing">Packing list</a><a href="#visit">Visit us</a></nav>
           <div className="foot-c">
             <a href={waLink(helloMessage)} target="_blank" rel="noopener noreferrer">WhatsApp {shop.phoneDisplay}</a>
             <a href={shop.mapsUrl} target="_blank" rel="noopener noreferrer">Google Maps</a>
@@ -75,6 +78,7 @@ export default function Home() {
           </div>
         </div>
       </footer>
+      <ProductView />
       <BagDrawer />
     </BagProvider>
   );

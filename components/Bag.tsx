@@ -34,26 +34,29 @@ function subscribe(fn: () => void) {
   return () => { listeners.delete(fn); window.removeEventListener("storage", onStorage); };
 }
 
-type Bag = { items: Items; count: number; set: (id: string, n: number) => void; add: (id: string) => void; clear: () => void; open: boolean; setOpen: (v: boolean) => void; said: string };
+/** Product detail window: which product, and any choices already made. */
+export type View = { id: string; picks?: string[] } | null;
+type Bag = { items: Items; count: number; set: (id: string, n: number) => void; add: (id: string, n?: number) => void; clear: () => void; open: boolean; setOpen: (v: boolean) => void; view: View; setView: (v: View) => void; said: string };
 const Ctx = createContext<Bag | null>(null);
 export const useBag = () => { const b = useContext(Ctx); if (!b) throw new Error("useBag needs BagProvider"); return b; };
 
 export function BagProvider({ children }: { children: ReactNode }) {
   const items = useSyncExternalStore(subscribe, read, () => EMPTY);
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<View>(null);
   const [said, setSaid] = useState("");
   const set = useCallback((id: string, n: number) => {
     const next = { ...read() };
     if (n <= 0) delete next[id]; else next[id] = Math.min(n, 99);
     write(next);
   }, []);
-  const add = useCallback((id: string) => {
-    set(id, (read()[id] ?? 0) + 1);
+  const add = useCallback((id: string, n = 1) => {
+    set(id, (read()[id] ?? 0) + n);
     setSaid(`${lookup(id)?.name} added to bag`);
   }, [set]);
   const clear = useCallback(() => write(EMPTY), []);
   const count = Object.values(items).reduce((a, b) => a + b, 0);
-  const value = useMemo(() => ({ items, count, set, add, clear, open, setOpen, said }), [items, count, set, add, clear, open, said]);
+  const value = useMemo(() => ({ items, count, set, add, clear, open, setOpen, view, setView, said }), [items, count, set, add, clear, open, view, said]);
   return <Ctx.Provider value={value}>{children}<div className="sr" role="status">{said}</div></Ctx.Provider>;
 }
 

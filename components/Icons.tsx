@@ -9,3 +9,4 @@ export const Plus = () => <svg {...s} {...l}><path d="M12 5v14M5 12h14" /></svg>
 export const Minus = () => <svg {...s} {...l}><path d="M5 12h14" /></svg>;
 export const Check = () => <svg {...s} {...l}><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>;
 export const Menu = () => <svg {...s} {...l}><path d="M4 8h16M4 16h16" /></svg>;
+export const Turn = () => <svg {...s} {...l}><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>;

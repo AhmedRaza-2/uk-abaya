@@ -25,7 +25,10 @@ export function BagDrawer() {
   const message = [
     "Assalam o alaikum UK Abaya, I would like to order:",
     "",
-    ...lines.map(([id, n], i) => `${i + 1}. ${lookup(id)?.name} x ${n}`),
+    ...lines.map(([id, n], i) => {
+      const l = lookup(id);
+      return `${i + 1}. ${l?.name}${l?.choices ? ` (${l.choices})` : ""} x ${n}`;
+    }),
     "",
     name.trim() && `Name: ${name.trim()}`,
     `Collect by: ${how}`,
@@ -56,7 +59,7 @@ export function BagDrawer() {
                 return (
                   <li key={id}>
                     <img src={`/img/${p.image}.webp`} alt="" width={64} height={80} />
-                    <span className="bag-name">{p.name}</span>
+                    <div><span className="bag-name">{p.name}</span>{p.choices && <span className="bag-opts">{p.choices}</span>}</div>
                     <div className="stepper small" role="group" aria-label={`Quantity of ${p.name}`}>
                       <button onClick={() => set(id, n - 1)} aria-label={n === 1 ? "Remove" : "One less"}>−</button>
                       <span>{n}</span>
@@ -77,7 +80,7 @@ export function BagDrawer() {
                 </div>
               </fieldset>
               {how === "Delivery" && <label>City and address<input id="f-city" value={city} maxLength={160} autoComplete="street-address" onChange={(e) => setCity(e.target.value)} /></label>}
-              <label>Sizes, colours or questions<textarea id="f-note" rows={2} value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} /></label>
+              <label>Travel date, height or questions<textarea id="f-note" rows={2} value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} /></label>
             </div>
             <div className="bag-foot">
               <p>{sent ? `Press send in WhatsApp to place your order. If it did not open, message ${shop.phoneDisplay}.` : "The shop replies with prices and payment details. You pay nothing on this site."}</p>
