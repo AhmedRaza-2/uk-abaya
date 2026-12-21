@@ -1,0 +1,72 @@
+"use client";
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lookup } from "@/lib/products";
+
+type Items = Record<string, number>;
+const KEY = "uk-abaya-bag";
+const EMPTY: Items = {};
+
+/** Small localStorage-backed store. Unknown ids and bad quantities are dropped on read. */
+let cache: Items | null = null;
+const listeners = new Set<() => void>();
+function clean(raw: unknown): Items {
+  if (!raw || typeof raw !== "object") return EMPTY;
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>)
+      .filter(([id, n]) => lookup(id) && Number.isInteger(n) && (n as number) > 0)
+      .map(([id, n]) => [id, Math.min(n as number, 99)]),
+  );
+}
+function read(): Items {
+  if (cache) return cache;
+  try { cache = clean(JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { cache = EMPTY; }
+  return cache;
+}
+function write(next: Items) {
+  cache = next;
+  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: keep it in memory */ }
+  listeners.forEach((fn) => fn());
+}
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { cache = null; fn(); } };
+  window.addEventListener("storage", onStorage);
+  return () => { listeners.delete(fn); window.removeEventListener("storage", onStorage); };
+}
+
+type Bag = { items: Items; count: number; set: (id: string, n: number) => void; add: (id: string) => void; clear: () => void; open: boolean; setOpen: (v: boolean) => void; said: string };
+const Ctx = createContext<Bag | null>(null);
+export const useBag = () => { const b = useContext(Ctx); if (!b) throw new Error("useBag needs BagProvider"); return b; };
+
+export function BagProvider({ children }: { children: ReactNode }) {
+  const items = useSyncExternalStore(subscribe, read, () => EMPTY);
+  const [open, setOpen] = useState(false);
+  const [said, setSaid] = useState("");
+  const set = useCallback((id: string, n: number) => {
+    const next = { ...read() };
+    if (n <= 0) delete next[id]; else next[id] = Math.min(n, 99);
+    write(next);
+  }, []);
+  const add = useCallback((id: string) => {
+    set(id, (read()[id] ?? 0) + 1);
+    setSaid(`${lookup(id)?.name} added to bag`);
+  }, [set]);
+  const clear = useCallback(() => write(EMPTY), []);
+  const count = Object.values(items).reduce((a, b) => a + b, 0);
+  const value = useMemo(() => ({ items, count, set, add, clear, open, setOpen, said }), [items, count, set, add, clear, open, said]);
+  return <Ctx.Provider value={value}>{children}<div className="sr" role="status">{said}</div></Ctx.Provider>;
+}
+
+export function AddButton({ id, label = "Add to bag" }: { id: string; label?: string }) {
+  const { items, add, set } = useBag();
+  const n = items[id] ?? 0;
+  const name = lookup(id)?.name ?? "";
+  if (!n) return <button className="btn btn-line" onClick={() => add(id)} aria-label={`${label}: ${name}`}>{label}</button>;
+  return (
+    <div className="stepper" role="group" aria-label={`Quantity of ${name}`}>
+      <button onClick={() => set(id, n - 1)} aria-label="One less">−</button>
+      <span>{n} in bag</span>
+      <button onClick={() => add(id)} aria-label="One more">+</button>
+    </div>
+  );
+}
