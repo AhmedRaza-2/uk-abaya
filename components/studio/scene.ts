@@ -2,7 +2,7 @@
 import {
   ACESFilmicToneMapping, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight,
   InstancedMesh, LatheGeometry, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry,
-  PCFShadowMap, PMREMGenerator, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
+  PCFShadowMap, Plane, PMREMGenerator, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Model3D } from "@/lib/products";
@@ -10,21 +10,17 @@ import { cloth, type Cloth, type Part } from "./cloth";
 
 export type Look = { model: Model3D; colour: string; hex: string; gold: boolean };
 type Built = { group: Group; look: (l: Look) => void };
-type Garment = "abaya" | "open" | "batwing" | "jilbab" | "burqa" | "thobe" | "ihram";
+type Garment = "abaya" | "open" | "batwing" | "burqa" | "thobe" | "ihram";
 const GOLD = "#c8984a";
+/** Height where the stand ends, in metres. */
+const NECK = 1.52;
 
 const metal = () => new MeshStandardMaterial({ color: GOLD, metalness: 1, roughness: 0.28 });
 const fabric = () => new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.74, sheen: 0.45, sheenRoughness: 0.5 });
 
 const files: Record<Garment, () => Promise<{ default: unknown }>> = {
-  abaya: () => import("./closed.json"), open: () => import("./open.json"), batwing: () => import("./batwing.json"), jilbab: () => import("./jilbab.json"),
+  abaya: () => import("./closed.json"), open: () => import("./open.json"), batwing: () => import("./batwing.json"),
   burqa: () => import("./burqa.json"), thobe: () => import("./thobe.json"), ihram: () => import("./ihram.json"),
-};
-/** Hijab shade that sits well with each abaya colour. */
-const veil = (hex: string) => {
-  const c = new Color(hex), h = { h: 0, s: 0, l: 0 };
-  c.getHSL(h);
-  return c.setHSL(h.h, Math.min(h.s, 0.32) * 0.75, h.l > 0.45 ? 0.3 : 0.66).getHexString();
 };
 async function garment(kind: Garment): Promise<Built> {
   const d = (await files[kind]()).default as Cloth, group = new Group();
@@ -32,10 +28,17 @@ async function garment(kind: Garment): Promise<Built> {
   m.form.color.set("#d9c9b8"); m.form.roughness = 0.5; m.form.sheen = 0;
   const white = kind === "ihram";
   if (white) { m.cloth.color.set("#e2ddd4"); m.cloth.envMapIntensity = 0.5; m.cloth.roughness = 1; m.cloth.sheen = 0; }
-  const mesh = new Mesh(cloth(d, white || kind === "thobe" ? 1.9 : 1.4), d.groups.map(([n]) => m[n]));
+  // Shown on a tailor's stand: no head and no hands. The burqa keeps its hood, with shade behind the eye opening.
+  if (kind === "burqa") { m.form.color.set("#141114"); m.form.roughness = 1; }
+  else { m.hijab.visible = false; m.form.clippingPlanes = [new Plane(new Vector3(0, -1, 0), NECK), new Plane(new Vector3(0, 1, 0), -1.25)]; }
+  const mesh = new Mesh(cloth(d, white || kind === "thobe" ? 1.9 : 1.4, kind === "abaya" || kind === "open" || kind === "batwing"), d.groups.map(([n]) => m[n]));
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
-  if (kind === "thobe") { const c = cap(); c.group.scale.set(0.084, 0.092, 0.104); c.group.position.set(0, 1.72, 0.002); c.group.rotation.x = -0.1; group.add(c.group); }
+  if (kind !== "burqa") {
+    const top = new Mesh(new LatheGeometry([[0, 0.095], [0.012, 0.09], [0.018, 0.076], [0.01, 0.06], [0.014, 0.03], [0.05, 0.018], [0.064, 0.006], [0.064, -0.01], [0, -0.01]].map(([x, y]) => new Vector2(x, y)), 64), metal());
+    top.position.y = NECK; top.castShadow = true;
+    group.add(top);
+  }
   return {
     group,
     look: (l) => {
@@ -43,7 +46,7 @@ async function garment(kind: Garment): Promise<Built> {
       goal(m.cloth, l.hex);
       goal(m.trim, l.gold ? GOLD : l.hex);
       m.trim.metalness = l.gold ? 0.7 : 0; m.trim.roughness = l.gold ? 0.38 : 0.74;
-      goal(m.hijab, kind === "jilbab" || kind === "burqa" ? l.hex : `#${veil(l.hex)}`);
+      goal(m.hijab, l.hex);
       goal(m.inner, new Color(l.hex).lerp(new Color("#efe6da"), 0.72).getStyle());
     },
   };
@@ -143,7 +146,7 @@ async function janamaz(): Promise<Built> {
   };
 }
 const make: Record<Model3D, () => Promise<Built>> = {
-  abaya: () => garment("abaya"), open: () => garment("open"), batwing: () => garment("batwing"), jilbab: () => garment("jilbab"), burqa: () => garment("burqa"), thobe: () => garment("thobe"),
+  abaya: () => garment("abaya"), open: () => garment("open"), batwing: () => garment("batwing"), burqa: () => garment("burqa"), thobe: () => garment("thobe"),
   ihram: () => garment("ihram"), tasbih: async () => tasbih(), janamaz, cap: capAlone,
 };
 
@@ -165,7 +168,7 @@ function shadow() {
 export function createStage(canvas: HTMLCanvasElement, still: boolean) {
   const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12;
-  gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap;
+  gl.localClippingEnabled = true; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap;
   const scene = new Scene(), cam = new PerspectiveCamera(26, 1, 0.1, 30), spin = new Group();
   const pm = new PMREMGenerator(gl);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45; pm.dispose();

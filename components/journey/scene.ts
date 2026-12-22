@@ -113,7 +113,10 @@ function ihram(base: Group, ready: () => void): View {
   const group = new Group(), spot = new Vector3(33, 0, 23), back = new Vector3(0.8, 0, 0.6), side = new Vector3(0.6, 0, -0.8); group.add(base);
   import("../studio/ihram.json").then((f) => {
     const d = f.default as unknown as Cloth, mats = d.groups.map(([n]) => new MeshStandardMaterial({ color: n === "form" ? "#d9c9b8" : "#ece7de", vertexColors: true, side: DoubleSide, roughness: 0.95 }));
-    const o = new Mesh(cloth(d, 1.9), mats); o.castShadow = true; o.scale.setScalar(1.05); o.position.copy(spot); o.rotation.y = Math.atan2(back.x, back.z) + 0.75; group.add(o); ready();
+    const o = new Mesh(cloth(d, 1.9), mats); const p = o.geometry.attributes.position, c = o.geometry.attributes.color;
+    // Hair, so the figure does not read as a blank dummy.
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 1.6 - Math.max(-0.05, Math.min(0.09, -p.getZ(i))) + 0.06) c.setXYZ(i, 0.05, 0.035, 0.03);
+    o.castShadow = true; o.scale.setScalar(1.05); o.position.copy(spot); o.rotation.y = Math.atan2(back.x, back.z) + 0.75; group.add(o); ready();
   }).catch(() => {});
   const at = spot.clone().addScaledVector(side, 1.15).setY(2.5);
   return { group, from: at.clone().addScaledVector(back, 6.4).setY(1.95), at, orbit: false, spinY: 0, span: 3.4 };

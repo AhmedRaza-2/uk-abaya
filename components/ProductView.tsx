@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { defaults, find, heights, lineKey, shotFor, type Product } from "@/lib/products";
+import { defaults, heights, lineKey, shotFor } from "@/lib/products";
 import { waLink } from "@/lib/shop";
 import { useBag } from "./Bag";
+import { Price, useCatalogue, type Item } from "./Catalogue";
 import { Close, WhatsApp } from "./Icons";
 import { showIn3D } from "./studio/show";
 
 export function ProductView() {
-  const { view, setView } = useBag();
+  const { view, setView } = useBag(), { item } = useCatalogue();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -15,7 +16,7 @@ export function ProductView() {
     if (view && !d.open) d.showModal();
     if (!view && d.open) d.close();
   }, [view]);
-  const p = view && find(view.id);
+  const p = view && item(view.id);
   return (
     <dialog ref={ref} className="pv" aria-labelledby="pv-h" onClose={() => setView(null)} onClick={(e) => { if (e.target === e.currentTarget) setView(null); }}>
       {p && <Detail key={lineKey(p.id, view.picks)} p={p} start={view.picks ?? []} close={() => setView(null)} />}
@@ -23,7 +24,7 @@ export function ProductView() {
   );
 }
 
-function Detail({ p, start, close }: { p: Product; start: string[]; close: () => void }) {
+function Detail({ p, start, close }: { p: Item; start: string[]; close: () => void }) {
   const { add, setOpen } = useBag();
   const [picks, setPicks] = useState(() => defaults(p).map((d, i) => start[i] ?? d));
   const [n, setN] = useState(1);
@@ -45,8 +46,8 @@ function Detail({ p, start, close }: { p: Product; start: string[]; close: () =>
       <div className="pv-t">
         <div>
           <h2 id="pv-h">{p.name}</h2>
-          <p className="soft">{p.detail}. {p.photo === "model" ? "This picture comes from a 3D model. Ask us for a photo of the piece in stock." : p.photo === "style" ? "This photo shows the style. Ask us for a picture of the piece in stock." : "Photographed in our shop."}</p>
-          <p className="price">{p.price ? `Rs ${p.price.toLocaleString("en-PK")}` : "Price confirmed on WhatsApp"}</p>
+          <p className="soft">{p.detail}. {p.photo === "model" ? "This is a drawing. Ask us for a photo of the piece in stock." : p.photo === "style" ? "This photo shows the style. Ask us for a picture of the piece in stock." : "Photographed in our shop."}</p>
+          <p className="price">{p.price ? <Price p={p} /> : "Price confirmed on WhatsApp"}</p>
         </div>
         {p.options?.map((o, i) => (
           <fieldset key={o.label} className={o.values[0].hex ? "opts tint" : "opts"}>
@@ -70,10 +71,10 @@ function Detail({ p, start, close }: { p: Product; start: string[]; close: () =>
           </fieldset>
         ))}
         <div className="pv-buy">
-          <div className="stepper small" role="group" aria-label="Quantity">
+          {!p.out && <div className="stepper small" role="group" aria-label="Quantity">
             <button onClick={() => setN(Math.max(1, n - 1))} disabled={n === 1} aria-label="One less">−</button><span>{n}</span><button onClick={() => setN(Math.min(99, n + 1))} aria-label="One more">+</button>
-          </div>
-          {added
+          </div>}
+          {p.out ? <button className="btn btn-solid" disabled>Out of stock</button> : added
             ? <button className="btn btn-gold" onClick={() => { close(); setOpen(true); }}>Added. Review bag</button>
             : <button className="btn btn-solid" onClick={() => { add(lineKey(p.id, picks), n); setAdded(true); }}>Add to bag</button>}
         </div>

@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { packing } from "@/lib/guide";
 import { useBag } from "./Bag";
+import { useCatalogue } from "./Catalogue";
 
 export function Packing() {
   const [who, setWho] = useState<"women" | "men">("women");
   const [done, setDone] = useState<string[]>([]);
-  const { items, add } = useBag();
+  const { items, add } = useBag(), { can } = useCatalogue();
   const list = packing.filter((p) => p.who === "both" || p.who === who);
-  const missing = list.filter((p) => p.product && !done.includes(p.id) && !items[p.product]);
+  const missing = list.filter((p) => p.product && can(p.product) && !done.includes(p.id) && !items[p.product]);
   const ticked = list.filter((p) => done.includes(p.id)).length;
   return (
     <section id="packing" className="packing" aria-labelledby="pack-h">

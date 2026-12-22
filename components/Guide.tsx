@@ -5,6 +5,7 @@ import { steps, talbiyah } from "@/lib/guide";
 import { lookup } from "@/lib/products";
 import type { JourneyStep } from "./journey/scene";
 import { useBag } from "./Bag";
+import { useCatalogue } from "./Catalogue";
 import { Check, Plus } from "./Icons";
 import { Journey } from "./Journey";
 
@@ -93,7 +94,7 @@ export function Guide() {
   const ref = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const seen = useInView(ref, { once: true, amount: 0.4 });
-  const { items, add } = useBag();
+  const { items, add } = useBag(), { can } = useCatalogue();
   const s = steps[i];
   const onKey = (e: KeyboardEvent) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -123,7 +124,7 @@ export function Guide() {
               {s.body.map((b) => <p key={b}>{b}</p>)}
               <div className="bring">
                 <h4>Useful for this step</h4>
-                {s.bring.map((id) => (
+                {s.bring.filter(can).map((id) => (
                   <button key={id} onClick={() => add(id)} aria-label={`Add ${lookup(id)?.name} to bag`}>{items[id] ? <Check /> : <Plus />}{lookup(id)?.name}{items[id] ? ` (${items[id]})` : ""}</button>
                 ))}
               </div>

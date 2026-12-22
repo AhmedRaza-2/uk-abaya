@@ -6,3 +6,4 @@ artifact
 next-env.d.ts
 .env*
 .vercel
+data

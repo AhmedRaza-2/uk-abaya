@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { codeIn, pack, portable, replyMessage, rupees, statusName, total, unpack, waTo, type Order, type Status } from "@/lib/order";
 import { shopOrders } from "@/lib/order-store";
-import { find, lookup } from "@/lib/products";
+import { lookup } from "@/lib/products";
+import type { Settings } from "@/lib/settings";
 import { WhatsApp } from "./Icons";
-import { Logo } from "./Logo";
 import { Lines, when, Who } from "./OrderCard";
 import { useLinkOrder } from "./useLinkOrder";
 
@@ -14,7 +14,7 @@ type Memo = { prices: Record<string, number>; pay: string; delivery: number };
 const memo = (): Memo => { try { const m = JSON.parse(localStorage.getItem(MEMO) ?? "{}"); return { prices: m.prices ?? {}, pay: String(m.pay ?? ""), delivery: Number(m.delivery) || 0 }; } catch { return { prices: {}, pay: "", delivery: 0 }; } };
 const tabs: { id: Status | "all"; label: string }[] = [{ id: "new", label: "New" }, { id: "confirmed", label: "Confirmed" }, { id: "sent", label: "Sent or ready" }, { id: "done", label: "Completed" }, { id: "cancelled", label: "Cancelled" }, { id: "all", label: "All" }];
 
-export function Admin() {
+export function Admin({ settings }: { settings: Settings }) {
   const list = shopOrders.use();
   const [tab, setTab] = useState<Status | "all">("new");
   const [at, setAt] = useState<string | null>(null);
@@ -32,9 +32,7 @@ export function Admin() {
   const o = list.find((x) => x.id === at) ?? shown[0];
   const earned = list.filter((x) => x.status !== "cancelled" && x.status !== "new").reduce((s, x) => s + total(x), 0);
   return (
-    <div className="desk">
-      <header className="desk-top"><div className="wrap"><a href={portable ? "./index.html" : "/"} aria-label="UK Abaya home"><Logo /></a><strong>Shop orders</strong></div></header>
-      <main className="wrap">
+    <>
         <h1>Orders</h1>
         <dl className="stats"><div><dt>To confirm</dt><dd>{list.filter((x) => x.status === "new").length}</dd></div><div><dt>In progress</dt><dd>{list.filter((x) => x.status === "confirmed" || x.status === "sent").length}</dd></div><div><dt>Confirmed value</dt><dd>{rupees(earned)}</dd></div></dl>
         <form className="add-order" onSubmit={(e) => { e.preventDefault(); const c = codeIn(paste); take(c ? unpack(c) : null); }}>
@@ -48,18 +46,17 @@ export function Admin() {
             {shown.map((x) => <li key={x.id}><button aria-pressed={x.id === o?.id} onClick={() => setAt(x.id)}><strong>{x.id}</strong><span>{x.name}</span><span className="soft">{when(x)}</span><span className={`pill ${x.status}`}>{x.status === "new" ? "New" : statusName[x.status]}</span></button></li>)}
             {!shown.length && <li className="soft none">No orders here.</li>}
           </ul>
-          {o && <Ticket key={o.id + o.status} o={o} />}
+          {o && <Ticket key={o.id + o.status} o={o} settings={settings} />}
         </div>
         <p className="fine">Orders are saved in this browser only. Use the same phone or computer each time, and do not clear its browsing data.</p>
-      </main>
-    </div>
+    </>
   );
 }
 
-function Ticket({ o }: { o: Order }) {
+function Ticket({ o, settings }: { o: Order; settings: Settings }) {
   const [m] = useState(memo);
-  const [prices, setPrices] = useState<string[]>(() => o.lines.map(([k], i) => String(o.prices?.[i] || m.prices[k.split("|")[0]] || lookupPrice(k) || "")));
-  const [delivery, setDelivery] = useState(String(o.delivery ?? (o.how === "Delivery" ? m.delivery || "" : "")));
+  const [prices, setPrices] = useState<string[]>(() => o.lines.map(([k], i) => String(o.prices?.[i] || settings.items[k.split("|")[0]]?.price || m.prices[k.split("|")[0]] || "")));
+  const [delivery, setDelivery] = useState(String(o.delivery ?? (o.how === "Delivery" ? settings.delivery || m.delivery || "" : "")));
   const [pay, setPay] = useState(o.pay ?? m.pay);
   const [reply, setReply] = useState(o.reply ?? "");
   const num = (s: string) => Math.max(0, Math.round(Number(s) || 0));
@@ -109,4 +106,3 @@ function Ticket({ o }: { o: Order }) {
     </article>
   );
 }
-const lookupPrice = (k: string) => find(k.split("|")[0])?.price;

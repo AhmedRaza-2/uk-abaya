@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { cleanPhone, newId, nowMinutes, orderMessage, pack, page, portable, type Order } from "@/lib/order";
+import { cleanPhone, newId, nowMinutes, orderMessage, pack, page, portable, rupees, type Order } from "@/lib/order";
 import { myOrders } from "@/lib/order-store";
 import { lookup } from "@/lib/products";
 import { shop, waLink } from "@/lib/shop";
 import { useBag } from "./Bag";
+import { useCatalogue } from "./Catalogue";
 import { Check, Close, WhatsApp } from "./Icons";
 
 type Errors = Partial<Record<"name" | "phone" | "address", string>>;
@@ -27,7 +28,10 @@ export function BagDrawer() {
   }, [open]);
   useEffect(() => { if (placed) { ref.current?.scrollTo(0, 0); title.current?.focus(); } }, [placed]);
 
+  const { item, settings } = useCatalogue();
   const lines = Object.entries(items);
+  const priceOf = (k: string) => item(lookup(k)!.id)?.price ?? 0;
+  const sum = lines.reduce((s, [k, n]) => s + n * priceOf(k), 0), full = lines.every(([k]) => priceOf(k));
   const put = (k: keyof typeof f) => (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); setBad({ ...bad, [k]: undefined }); };
   const place = (e: FormEvent) => {
     e.preventDefault();
@@ -78,7 +82,7 @@ export function BagDrawer() {
                 return (
                   <li key={id}>
                     <img src={`/img/${p.image}.webp`} alt="" width={64} height={80} />
-                    <div><span className="bag-name">{p.name}</span>{p.choices && <span className="bag-opts">{p.choices}</span>}</div>
+                    <div><span className="bag-name">{p.name}</span>{p.choices && <span className="bag-opts">{p.choices}</span>}{!!priceOf(id) && <span className="bag-price">{rupees(priceOf(id) * n)}</span>}</div>
                     <div className="stepper small" role="group" aria-label={`Quantity of ${p.name}`}>
                       <button onClick={() => set(id, n - 1)} aria-label={n === 1 ? "Remove" : "One less"}>−</button>
                       <span>{n}</span>
@@ -105,7 +109,8 @@ export function BagDrawer() {
                 <label>Height, colours or questions (optional)<textarea id="f-note" rows={2} value={f.note} maxLength={400} onChange={put("note")} /></label>
               </div>
               <div className="bag-foot">
-                <p>The shop confirms the price on WhatsApp before you pay anything.</p>
+                {sum > 0 && <dl className="o-sum"><div><dt>{full ? "Items" : "Priced items"}</dt><dd>{rupees(sum)}</dd></div></dl>}
+                <p>{sum > 0 && how === "Delivery" ? (settings.delivery ? `Delivery is usually ${rupees(settings.delivery)}. ` : "Delivery is extra. ") : ""}The shop confirms the {sum > 0 ? "total" : "price"} on WhatsApp before you pay anything.</p>
                 <button className="btn btn-gold" type="submit">Place order</button>
                 <button className="text-btn" type="button" onClick={clear}>Empty bag</button>
               </div>

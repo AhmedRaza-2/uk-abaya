@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { railColours } from "@/lib/products";
 import { useBag } from "./Bag";
+import { useCatalogue } from "./Catalogue";
 
 export function Rail() {
-  const { setView } = useBag();
+  const { setView } = useBag(), ok = useCatalogue().can("abaya-plain");
   const [i, setI] = useState(0);
   const c = railColours[i];
   return (
@@ -25,7 +26,7 @@ export function Rail() {
         <div className="swatches" role="group" aria-label="Abaya colours">
           {railColours.map((r, k) => <button key={r.id} style={{ background: r.hex }} aria-label={r.name} title={r.name} aria-pressed={k === i} onClick={() => setI(k)} />)}
         </div>
-        <button className="btn btn-solid" onClick={() => setView({ id: "abaya-plain", picks: [c.name] })}>Choose this colour</button>
+        <button className="btn btn-solid" disabled={!ok} onClick={() => setView({ id: "abaya-plain", picks: [c.name] })}>{ok ? "Choose this colour" : "Out of stock"}</button>
         <p className="fine">Next you pick a length, or ask us to suggest one from your height.</p>
       </div>
     </section>

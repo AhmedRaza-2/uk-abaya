@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { lookup } from "@/lib/products";
+import { useCatalogue } from "./Catalogue";
 
 type Items = Record<string, number>;
 const KEY = "uk-abaya-bag";
@@ -41,7 +42,10 @@ const Ctx = createContext<Bag | null>(null);
 export const useBag = () => { const b = useContext(Ctx); if (!b) throw new Error("useBag needs BagProvider"); return b; };
 
 export function BagProvider({ children }: { children: ReactNode }) {
-  const items = useSyncExternalStore(subscribe, read, () => EMPTY);
+  const { can } = useCatalogue();
+  const kept = useSyncExternalStore(subscribe, read, () => EMPTY);
+  // Items the shop has hidden or marked out of stock stay saved, but cannot be ordered until they are back.
+  const items = useMemo(() => Object.fromEntries(Object.entries(kept).filter(([k]) => can(lookup(k)!.id))), [kept, can]);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>(null);
   const [said, setSaid] = useState("");

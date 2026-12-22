@@ -1,6 +1,7 @@
 import { BagProvider } from "@/components/Bag";
+import { CatalogueProvider, Notice } from "@/components/Catalogue";
 import { BagDrawer } from "@/components/BagDrawer";
-import { Follow } from "@/components/Follow";
+import { Follow, SocialLinks } from "@/components/Follow";
 import { Guide } from "@/components/Guide";
 import { Header } from "@/components/Header";
 import { WhatsApp } from "@/components/Icons";
@@ -13,6 +14,7 @@ import { Shop } from "@/components/Shop";
 import { Studio } from "@/components/Studio";
 import { Visit } from "@/components/Visit";
 import { page } from "@/lib/order";
+import { readSettings } from "@/lib/settings-store";
 import { helloMessage, shop, waLink } from "@/lib/shop";
 
 const order = [
@@ -29,18 +31,23 @@ const faqs = [
   ["I leave for Umrah soon. What should I do?", "Tell us your travel date in your message, or come to the shop. It is the quickest way to get everything together."],
 ];
 
-export default function Home() {
+/** Saving in /admin rebuilds this page at once. This is only a safety net, in seconds. */
+export const revalidate = 300;
+
+export default async function Home() {
+  const settings = await readSettings();
   return (
-    <BagProvider>
+    <CatalogueProvider settings={settings}><BagProvider>
       <a className="skip" href="#main">Skip to content</a>
+      <Notice />
       <Header />
       <main id="main">
         <section className="hero" id="top">
-          <picture>
-            <source media="(max-width: 860px)" srcSet="/img/hero-m.webp" width={960} height={1200} />
-            <img src="/img/hero.webp" alt="Five mannequins in a black burqa, white thobe, green abaya, camel abaya and aubergine abaya with gold cuffs" width={2000} height={1125} fetchPriority="high" />
-          </picture>
-          <span className="curtain" aria-hidden="true" />
+          <div className="hero-pics">
+            <img src="/img/hero-women.webp" srcSet="/img/hero-women-s.webp 648w, /img/hero-women.webp 1080w" sizes="(max-width: 860px) 60vw, 34vw" alt="Three women in embroidered abayas and hijabs" width={1080} height={1506} fetchPriority="high" />
+            <img src="/img/hero-man.webp" srcSet="/img/hero-man-s.webp 504w, /img/hero-man.webp 840w" sizes="(max-width: 860px) 40vw, 24vw" alt="Man in a white thobe and embroidered cap" width={840} height={1235} />
+            <span className="curtain" aria-hidden="true" />
+          </div>
           <div className="wrap hero-t">
             <p className="urdu" lang="ur" dir="rtl">عمرہ کا سارا سامان، ایک ہی دکان پر</p>
             <h1>Everything for your Umrah, from one shop</h1>
@@ -79,12 +86,12 @@ export default function Home() {
           <div className="foot-c">
             <a href={waLink(helloMessage)} target="_blank" rel="noopener noreferrer">WhatsApp {shop.phoneDisplay}</a>
             <a href={shop.mapsUrl} target="_blank" rel="noopener noreferrer">Google Maps</a>
-            {shop.social.map((s) => <a key={s.app} href={s.href} target="_blank" rel="noopener noreferrer">{s.app} {s.handle}</a>)}
+            <SocialLinks />
           </div>
         </div>
       </footer>
       <ProductView />
       <BagDrawer />
-    </BagProvider>
+    </BagProvider></CatalogueProvider>
   );
 }

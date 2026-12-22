@@ -19,9 +19,11 @@ const csp = [
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // The admin API (route.api.ts) needs a server, so the static preview leaves it out.
   ...(staticExport
-    ? { output: "export" as const }
+    ? { output: "export" as const, pageExtensions: ["tsx", "ts"] }
     : {
+        pageExtensions: ["tsx", "ts", "api.ts"],
         async headers() {
           return [
             {

@@ -2,27 +2,27 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { defaults, find, type Model3D } from "@/lib/products";
 import { useBag } from "./Bag";
+import { useCatalogue } from "./Catalogue";
 import { Minus, Plus, Turn } from "./Icons";
 import type { Stage } from "./studio/scene";
 import { SHOW, type ShowDetail } from "./studio/show";
 
-type Item = { model: Model3D; id: string; tab: string; note: string };
+type Item = { model: Model3D; id: string; tab: string; note: string; look?: string; alt?: string };
 const sets: { name: string; items: Item[] }[] = [
   { name: "Women", items: [
-    { model: "abaya", id: "abaya-plain", tab: "Abaya", note: "Our plain abaya in every colour from the rail. Try it with gold cuffs, and see how it falls at the back." },
+    { model: "abaya", id: "abaya-plain", tab: "Abaya", look: "abaya-gold", alt: find("abaya-gold")!.alt, note: "Our plain abaya in every colour from the rail. Try it with gold cuffs, and see how it falls at the back." },
     { model: "open", id: "abaya-open-gold", tab: "Open front", note: "Worn open over a long dress, with a border down both sides." },
     { model: "batwing", id: "abaya-butterfly", tab: "Butterfly", note: "Wide through the arm and narrow at the wrist, so the shape stays loose." },
-    { model: "jilbab", id: "jilbab-long", tab: "Jilbab", note: "A long khimar over a full skirt, in one colour." },
     { model: "burqa", id: "burqa-full", tab: "Burqa", note: "Khimar, skirt and niqab. Turn it to see how much it covers from the side." },
   ] },
   { name: "Men", items: [
-    { model: "thobe", id: "thobe-collar", tab: "Thobe", note: "A straight cut jubba with a banded collar, shown with a prayer cap." },
+    { model: "thobe", id: "thobe-collar", tab: "Thobe", note: "A straight cut jubba with a banded collar and a full length hem." },
     { model: "ihram", id: "ihram-set", tab: "Ihram", note: "Two white pieces: one wrapped at the waist, one over the shoulders. Neither is stitched." },
     { model: "cap", id: "cap", tab: "Prayer cap", note: "Close fitting, with a stitched gold band. Zoom in to see it." },
   ] },
   { name: "Umrah and prayer", items: [
     { model: "tasbih", id: "tasbih", tab: "Tasbih", note: "33 beads, with a divider after every 11 and a tassel at the end." },
-    { model: "janamaz", id: "janamaz", tab: "Janamaz", note: "A patterned prayer mat, shown hanging so you can see the whole design." },
+    { model: "janamaz", id: "janamaz", tab: "Janamaz", look: "look-janamaz", alt: "Woman praying on a woven janamaz at home", note: "A patterned prayer mat, shown hanging so you can see the whole design." },
   ] },
 ];
 const items = sets.flatMap((x) => x.items);
@@ -31,7 +31,7 @@ const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const noop = () => () => {};
 
 export function Studio() {
-  const { setView } = useBag();
+  const { setView } = useBag(), { can } = useCatalogue();
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null);
   const [at, setAt] = useState<Model3D>("abaya");
   const [picks, setPicks] = useState<Record<string, string[]>>(() => ({ ...Object.fromEntries(items.map((i) => [i.model, defaults(find(i.id)!)])), abaya: ["Aubergine", "Gold trim", defaults(find("abaya-plain")!)[2]], janamaz: ["Aubergine"] }));
@@ -83,7 +83,8 @@ export function Studio() {
     <section className="studio" id="studio" aria-labelledby="studio-h">
       <div className="wrap studio-in">
         <div className="stage" ref={box} data-state={state}>
-          <img src="/img/studio.webp" alt="Aubergine abaya with gold cuffs and a pale hijab on a mannequin" width={650} height={1000} loading="lazy" decoding="async" />
+          <img className="look" key={at} src={`/img/${item.look ?? p.image}.webp`} alt={item.alt ?? p.alt} width={800} height={1000} loading="lazy" decoding="async" />
+          <div className="spin">
           <canvas ref={canvas} aria-hidden="true" />
           {state === "wait" && near && <p className="stage-msg" role="status">Loading 3D view</p>}
           {state === "off" && <p className="stage-msg">This browser cannot show the 3D view. The shop below has photos of every item.</p>}
@@ -95,6 +96,7 @@ export function Studio() {
               <button onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? "Zoom out" : "Zoom in"}>{zoomed ? <Minus /> : <Plus />}</button>
             </div>
           )}
+          </div>
         </div>
         <div className="studio-t">
           <h2 id="studio-h">Turn it around before you choose</h2>
@@ -118,8 +120,8 @@ export function Studio() {
               </div>
             </fieldset>
           ))}
-          <button className="btn btn-gold" onClick={() => setView({ id: p.id, picks: mine })}>{p.options?.some((o) => o.label === "Length") ? "Choose length and add" : "Choose this one"}</button>
-          <p className="fine">{reduced ? "Use the buttons under the picture to turn it. " : ""}The 3D view shows cut and colour, and the hijab is only for styling. We send photos of the real piece before you pay.</p>
+          <button className="btn btn-gold" disabled={!can(p.id)} onClick={() => setView({ id: p.id, picks: mine })}>{!can(p.id) ? "Out of stock" : p.options?.some((o) => o.label === "Length") ? "Choose length and add" : "Choose this one"}</button>
+          <p className="fine">{reduced ? "Use the buttons under the picture to turn it. " : ""}The photo shows how the style is worn, and the 3D view shows cut and colour. We send photos of the real piece before you pay.</p>
         </div>
       </div>
     </section>
