@@ -1,4 +1,4 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/shop";
 export const dynamic = "force-static";
-export default function robots(): MetadataRoute.Robots { return { rules: { userAgent: "*", allow: "/" }, sitemap: `${siteUrl}/sitemap.xml` }; }
+export default function robots(): MetadataRoute.Robots { return { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/order"] }, sitemap: `${siteUrl}/sitemap.xml` }; }

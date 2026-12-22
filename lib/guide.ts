@@ -7,7 +7,7 @@ export const steps: Step[] = [
       "Bathe, then put on ihram. Men wear two unstitched white pieces. Women wear their own loose, modest clothes, with the face uncovered and no gloves.",
       "Make your intention for Umrah before you cross the miqat, then keep reciting the Talbiyah. If you fly from Islamabad to Jeddah, you cross it in the air, so change before you board or on the plane.",
     ],
-    bring: ["ihram-set", "abaya-navy"], caption: "Crossing the miqat, the boundary around Makkah",
+    bring: ["ihram-set", "ihram-belt", "abaya-navy"], caption: "In ihram, on the way to the Kaaba",
   },
   {
     id: "tawaf", name: "Tawaf", place: "Around the Kaaba",
@@ -15,7 +15,7 @@ export const steps: Step[] = [
       "Walk around the Kaaba seven times, anticlockwise, with the Kaaba on your left. Each round starts and ends at the Black Stone.",
       "Afterwards pray two rakats, near Maqam Ibrahim if there is room, and drink Zamzam.",
     ],
-    bring: ["tasbih", "janamaz"], caption: "Seven rounds, anticlockwise",
+    bring: ["tasbih", "janamaz", "socks-women"], caption: "Seven rounds, anticlockwise",
   },
   {
     id: "sai", name: "Sa'i", place: "Between Safa and Marwah",
@@ -31,7 +31,7 @@ export const steps: Step[] = [
       "Men shave the head or shorten the hair all over. Women trim about a fingertip's length from the ends.",
       "Your Umrah is complete and the limits of ihram are lifted.",
     ],
-    bring: ["cap", "scarf-print"], caption: "Umrah complete",
+    bring: ["cap", "thobe-white", "hijab"], caption: "Umrah complete",
   },
 ];
 
@@ -52,6 +52,9 @@ export const packing: { id: string; label: string; who: "both" | "women" | "men"
   { id: "passport", label: "Passport, visa and copies", who: "both" },
   { id: "sandals-m", label: "Sandals that leave the ankle and top of the foot open", who: "men" },
   { id: "sandals-w", label: "Comfortable shoes, already worn in", who: "women" },
+  { id: "belt", label: "Ihram belt with a pocket", who: "men", product: "ihram-belt" },
+  { id: "prayer", label: "Prayer dress or long khimar", who: "women", product: "prayer-dress" },
+  { id: "socks", label: "Cotton socks for walking on marble", who: "women", product: "socks-women" },
   { id: "soap", label: "Unscented soap and lotion for ihram", who: "both" },
   { id: "medicine", label: "Your medicines and prescription", who: "both" },
 ];

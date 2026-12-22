@@ -45,7 +45,7 @@ function Detail({ p, start, close }: { p: Product; start: string[]; close: () =>
       <div className="pv-t">
         <div>
           <h2 id="pv-h">{p.name}</h2>
-          <p className="soft">{p.detail}. {p.photo === "style" ? "This photo shows the style. Ask us for a picture of the piece in stock." : "Photographed in our shop."}</p>
+          <p className="soft">{p.detail}. {p.photo === "model" ? "This picture comes from a 3D model. Ask us for a photo of the piece in stock." : p.photo === "style" ? "This photo shows the style. Ask us for a picture of the piece in stock." : "Photographed in our shop."}</p>
           <p className="price">{p.price ? `Rs ${p.price.toLocaleString("en-PK")}` : "Price confirmed on WhatsApp"}</p>
         </div>
         {p.options?.map((o, i) => (

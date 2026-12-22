@@ -29,10 +29,24 @@ Import the repository at vercel.com/new. No settings are needed. With a custom d
 
 **Photos:** put a 4:5 WebP (800 x 1000) in `public/img` as `name.webp` and a small copy (480 x 600) as `name-s.webp`, then use `name` as `image`. Products marked `photo: "style"` use stock photos and should be replaced with shop photos, then marked `photo: "shop"`. `shots` gives a colour its own picture. Remove `wide` from a product if you have no landscape picture.
 
-**3D view:** `components/Studio.tsx` is the section, `components/studio/scene.ts` the three.js scene. It loads only when the section is on screen. `abaya.json` and `ihram.json` are cloth simulations made in Blender; the tasbih and mat are built in code. A phone or browser without 3D shows a picture instead.
+**Social links:** `shop.social` in `lib/shop.ts` holds placeholder handles that open each app's front page. Replace them with the real profiles.
+
+**3D view:** `components/Studio.tsx` is the section, `components/studio/scene.ts` the three.js scene. It loads only when the section is on screen, and each garment only when it is chosen. The JSON files are cloth simulations made in Blender, read by `cloth.ts`. The Umrah scenes are in `components/journey/scene.ts`. Without WebGL, a photo and flat drawings are shown instead.
+
+## How orders work
+
+1. The customer places an order in the bag. It gets a number such as `UK-7F3K2`, is saved on their device, and is sent to the shop on WhatsApp. The message ends with a link to `/admin`.
+2. The shop taps that link. `/admin` lists the order. Enter the prices, delivery charge and payment details, then press "Confirm order and tell customer". WhatsApp opens with the reply already written.
+3. The customer's link opens `/order`, which shows the order as confirmed. "Sent" and "Completed" work the same way.
+
+There is no database or login. An order travels inside the link after `#`, which browsers do not send to the server, and is stored in the browser that opened it. This means:
+
+- `/admin` shows only orders opened in that browser. Use one phone or computer for the shop, and do not clear its browsing data.
+- Links are not signed, so a customer could make a page that says "confirmed". The shop's own list and WhatsApp chat are the record.
+- For several staff, shared order lists or online payment, add a database and a login. `lib/order-store.ts` is the only file that reads and writes orders.
 
 ## Credits
 
 Street map geometry from OpenStreetMap contributors (ODbL). Fonts: Reem Kufi, Instrument Sans, Amiri, Noto Nastaliq Urdu (SIL Open Font License).
 
-Stock photos from Pexels (free for commercial use), pexels.com/photo/ID: 8526255, 35344027, 35263645, 35324626, 7249214, 8911826, 32279506, 8422398, 13791251, 31655420, 18494661, 9218394, 20434767, 31841238, 13311029, 8164529, 16150312, 7957074. The people pictured do not endorse the shop.
+Stock photos from Pexels (free for commercial use), pexels.com/photo/ID: 36765972, 34201019, 7249735, 15751104, 15752066, 7249704, 7249371, 13776526, 13791331, 35324630, 36058467, 8764257, 6368464, 19298248, 19298228, 36211965, 7129747, 35187732, 12285429, 5416864, 16001638, 33952751, 35562718, 35491615, 8692288, 5746063, 9594142, 112285, 17155333, 7249294, 8526255, 35344027, 35263645, 35324626, 7249214, 8911826, 32279506, 8422398, 13791251, 31655420, 18494661, 9218394, 20434767, 31841238, 13311029, 8164529, 16150312, 7957074. The people pictured do not endorse the shop.

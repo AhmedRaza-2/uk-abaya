@@ -1,29 +1,37 @@
 "use client";
 import { useState } from "react";
-import { groups, products, type Group } from "@/lib/products";
+import { groups, products, type Group, type Product } from "@/lib/products";
 import { AddButton, useBag } from "./Bag";
+import { Search } from "./Icons";
 
 const FIRST = 10;
 
 export function Shop() {
   const { setView } = useBag();
   const [g, setG] = useState<Group | "all">("all");
-  const [more, setMore] = useState(false);
-  const list = products.filter((p) => g === "all" || p.group === g);
-  const shown = g === "all" && !more ? list.slice(0, FIRST) : list;
+  const [n, setN] = useState(FIRST);
+  const [q, setQ] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (p: Product) => { const t = `${p.name} ${p.detail} ${groups.find((x) => x.id === p.group)!.label} ${p.options?.flatMap((o) => o.values.map((v) => v.name)).join(" ") ?? ""}`.toLowerCase(); return words.every((w) => t.includes(w)); };
+  const list = products.filter((p) => (g === "all" || p.group === g) && hit(p));
+  const plain = g === "all" && !words.length;
+  const shown = list.slice(0, n);
+  const only = (x: Group | "all") => { setG(x); setN(x === "all" ? FIRST : 12); };
   return (
     <section id="shop" className="shop" aria-labelledby="shop-h">
       <div className="wrap">
         <div className="shop-head">
           <h2 id="shop-h">The shop</h2>
-          <p>Pick a colour and length, then send your list on WhatsApp. We reply with prices and what is in stock today.</p>
+          <p>Abayas, burqas, menswear and Umrah essentials. Pick a colour and size, place your order, and we confirm it on WhatsApp.</p>
         </div>
+        <div className="find"><Search /><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setN(12); }} placeholder="Search black abaya, thobe, socks" aria-label="Search the shop" /></div>
         <div className="filters" role="group" aria-label="Filter products">
-          {groups.map((x) => <button key={x.id} aria-pressed={g === x.id} onClick={() => setG(x.id)}>{x.label}</button>)}
+          {groups.map((x) => <button key={x.id} aria-pressed={g === x.id} onClick={() => only(x.id)}>{x.label}</button>)}
         </div>
-        <ul className={`grid ${g === "all" ? "all" : "some"}`} key={g}>
+        <p className="found" role="status">{!plain && (list.length ? `${list.length} ${list.length === 1 ? "item" : "items"}` : "Nothing matches. Try another word, or ask us on WhatsApp.")}</p>
+        <ul className={`grid ${plain ? "all" : "some"}`} key={g}>
           {shown.map((p) => {
-            const wide = g === "all" && p.wide;
+            const wide = plain && p.wide;
             const colours = p.options?.find((o) => o.label === "Colour")?.values;
             return (
               <li key={p.id} className={wide ? "item wide" : "item"}>
@@ -45,8 +53,8 @@ export function Shop() {
             );
           })}
         </ul>
-        {shown.length < list.length && <button className="btn btn-solid more" onClick={() => setMore(true)}>Show all {list.length} items</button>}
-        <p className="fine">Plain abayas and printed scarves are photographed in our shop. The other pictures show the style, so ask us for photos of today&apos;s stock.</p>
+        {shown.length < list.length && <button className="btn btn-solid more" onClick={() => setN(n + 12)}>Show more ({list.length - shown.length} left)</button>}
+        <p className="fine">Plain abayas and printed scarves are photographed in our shop. The other pictures show the style or come from our 3D models, so ask us for photos of today&apos;s stock.</p>
       </div>
     </section>
   );

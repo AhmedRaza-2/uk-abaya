@@ -3,8 +3,10 @@ import { LazyMotion, domAnimation, m, useInView, useReducedMotion } from "motion
 import { useRef, useState, type KeyboardEvent } from "react";
 import { steps, talbiyah } from "@/lib/guide";
 import { lookup } from "@/lib/products";
+import type { JourneyStep } from "./journey/scene";
 import { useBag } from "./Bag";
 import { Check, Plus } from "./Icons";
+import { Journey } from "./Journey";
 
 const gold = "var(--gold)";
 const n2 = (v: number) => Number(v.toFixed(2));
@@ -114,7 +116,7 @@ export function Guide() {
             ))}
           </div>
           <div className="guide-body" ref={ref} role="tabpanel" id="step" aria-labelledby={`tab-${s.id}`}>
-            <figure><Diagram key={s.id} id={s.id} play={seen} /><figcaption>{s.caption}</figcaption></figure>
+            <figure><Journey step={s.id as JourneyStep} label={s.caption}><Diagram key={s.id} id={s.id} play={seen} /></Journey><figcaption>{s.caption}</figcaption></figure>
             <div className="guide-t">
               <h3>{s.name}</h3>
               <p className="place">{s.place}</p>

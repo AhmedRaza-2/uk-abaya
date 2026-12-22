@@ -1,65 +1,74 @@
 // Loaded only when the 3D section comes into view.
 import {
-  ACESFilmicToneMapping, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight,
+  ACESFilmicToneMapping, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight,
   InstancedMesh, LatheGeometry, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry,
-  PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
+  PCFShadowMap, PMREMGenerator, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Model3D } from "@/lib/products";
+import { cloth, type Cloth, type Part } from "./cloth";
 
 export type Look = { model: Model3D; colour: string; hex: string; gold: boolean };
-type Built = { group: Group; look: (l: Look) => void; height: number };
-type Cloth = { v: number; cloth: number; trim: number; b64: string };
+type Built = { group: Group; look: (l: Look) => void };
+type Garment = "abaya" | "open" | "batwing" | "jilbab" | "burqa" | "thobe" | "ihram";
 const GOLD = "#c8984a";
 
-/** Garments come from a cloth simulation: 16-bit positions, one shade byte per point, then triangles. */
-function cloth(d: Cloth, depth: number) {
-  const bin = atob(d.b64), raw = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
-  const q = new Int16Array(raw.buffer, 0, d.v * 3), pos = new Float32Array(d.v * 3), col = new Float32Array(d.v * 3);
-  for (let i = 0; i < pos.length; i++) pos[i] = q[i] / 20000;
-  for (let i = 0; i < d.v; i++) { const a = raw[d.v * 6 + i] / 255; col.fill(0.1 + 0.9 * Math.pow(a, depth), i * 3, i * 3 + 3); }
-  const at = d.v * 7 + (d.v % 2);
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(pos, 3));
-  g.setAttribute("color", new BufferAttribute(col, 3));
-  g.setIndex(new BufferAttribute(new Uint16Array(raw.buffer, at, d.cloth + d.trim), 1));
-  g.addGroup(0, d.cloth, 0);
-  if (d.trim) g.addGroup(d.cloth, d.trim, 1);
-  g.computeVertexNormals();
-  return g;
-}
 const metal = () => new MeshStandardMaterial({ color: GOLD, metalness: 1, roughness: 0.28 });
-const fabric = () => new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.72, sheen: 0.5, sheenRoughness: 0.5 });
+const fabric = () => new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.74, sheen: 0.45, sheenRoughness: 0.5 });
 
-/** Neck cap and base of a dress form. */
-function form() {
-  const g = new Group();
-  const neck = new Mesh(new LatheGeometry([[0.052, 1.46], [0.05, 1.55], [0.054, 1.575]].map(([x, y]) => new Vector2(x, y)), 48), new MeshStandardMaterial({ color: "#ece7e1", roughness: 0.6, side: DoubleSide }));
-  const cap = new Mesh(new LatheGeometry([[0, 1.632], [0.012, 1.63], [0.016, 1.618], [0.009, 1.604], [0.03, 1.598], [0.057, 1.588], [0.058, 1.574], [0, 1.574]].map(([x, y]) => new Vector2(x, y)), 48), metal());
-  g.add(neck, cap);
-  return g;
-}
-
-async function abaya(): Promise<Built> {
-  const d = (await import("./abaya.json")).default as Cloth;
-  const group = form(), main = fabric(), trim = fabric();
-  group.add(new Mesh(cloth(d, 1.5), [main, trim]));
+const files: Record<Garment, () => Promise<{ default: unknown }>> = {
+  abaya: () => import("./closed.json"), open: () => import("./open.json"), batwing: () => import("./batwing.json"), jilbab: () => import("./jilbab.json"),
+  burqa: () => import("./burqa.json"), thobe: () => import("./thobe.json"), ihram: () => import("./ihram.json"),
+};
+/** Hijab shade that sits well with each abaya colour. */
+const veil = (hex: string) => {
+  const c = new Color(hex), h = { h: 0, s: 0, l: 0 };
+  c.getHSL(h);
+  return c.setHSL(h.h, Math.min(h.s, 0.32) * 0.75, h.l > 0.45 ? 0.3 : 0.66).getHexString();
+};
+async function garment(kind: Garment): Promise<Built> {
+  const d = (await files[kind]()).default as Cloth, group = new Group();
+  const m: Record<Part, MeshPhysicalMaterial> = { cloth: fabric(), trim: fabric(), inner: fabric(), hijab: fabric(), form: fabric() };
+  m.form.color.set("#d9c9b8"); m.form.roughness = 0.5; m.form.sheen = 0;
+  const white = kind === "ihram";
+  if (white) { m.cloth.color.set("#e2ddd4"); m.cloth.envMapIntensity = 0.5; m.cloth.roughness = 1; m.cloth.sheen = 0; }
+  const mesh = new Mesh(cloth(d, white || kind === "thobe" ? 1.9 : 1.4), d.groups.map(([n]) => m[n]));
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+  if (kind === "thobe") { const c = cap(); c.group.scale.set(0.084, 0.092, 0.104); c.group.position.set(0, 1.72, 0.002); c.group.rotation.x = -0.1; group.add(c.group); }
   return {
-    group, height: 1.64,
+    group,
     look: (l) => {
-      goal(main, l.hex);
-      goal(trim, l.gold ? GOLD : l.hex);
-      trim.metalness = l.gold ? 0.75 : 0; trim.roughness = l.gold ? 0.36 : 0.72;
+      if (white) return;
+      goal(m.cloth, l.hex);
+      goal(m.trim, l.gold ? GOLD : l.hex);
+      m.trim.metalness = l.gold ? 0.7 : 0; m.trim.roughness = l.gold ? 0.38 : 0.74;
+      goal(m.hijab, kind === "jilbab" || kind === "burqa" ? l.hex : `#${veil(l.hex)}`);
+      goal(m.inner, new Color(l.hex).lerp(new Color("#efe6da"), 0.72).getStyle());
     },
   };
 }
-async function ihram(): Promise<Built> {
-  const d = (await import("./ihram.json")).default as Cloth;
-  const group = form(), m = fabric();
-  m.color.set("#e2ddd4"); m.envMapIntensity = 0.5; m.roughness = 1; m.sheen = 0;
-  group.add(new Mesh(cloth(d, 2.2), [m]));
-  return { group, height: 1.64, look: () => {} };
+/** Prayer cap, one unit in radius. */
+function cap(): Built {
+  const group = new Group(), white = new MeshPhysicalMaterial({ color: "#efebe2", roughness: 0.9, sheen: 0.3, side: DoubleSide }), gold = metal();
+  const wall: [number, number][] = [[0.985, 0], [1, 0.03], [0.985, 0.62]];
+  for (let i = 1; i <= 14; i++) { const a = (i / 14) * Math.PI / 2; wall.push([0.985 * Math.pow(Math.cos(a), 0.7), 0.62 + 0.24 * Math.sin(a)]); }
+  wall[wall.length - 1][0] = 0;
+  group.add(new Mesh(new LatheGeometry(wall.map(([x, y]) => new Vector2(x, y)), 96), white));
+  for (const [y, r] of [[0.06, 0.02], [0.14, 0.01], [0.5, 0.01], [0.58, 0.02]]) { const t = new Mesh(new TorusGeometry(1.0, r, 10, 120), gold); t.rotation.x = Math.PI / 2; t.position.y = y; group.add(t); }
+  const n = 36, tiles = new InstancedMesh(new TorusGeometry(0.075, 0.012, 6, 4), gold, n), m = new Matrix4(), q = new Quaternion();
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; q.setFromAxisAngle(new Vector3(0, 1, 0), a); m.compose(new Vector3(Math.sin(a) * 1.0, 0.32, Math.cos(a) * 1.0), q, new Vector3(1, 1.5, 1)); tiles.setMatrixAt(i, m); }
+  group.add(tiles);
+  group.traverse((o) => { o.castShadow = true; });
+  return { group, look: () => {} };
+}
+async function capAlone(): Promise<Built> {
+  const c = cap(), group = new Group(), brass = metal();
+  c.group.scale.setScalar(0.42); c.group.position.y = 0.72;
+  const stand = new Mesh(new LatheGeometry([[0.26, 0], [0.26, 0.02], [0.05, 0.045], [0.022, 0.1], [0.022, 0.66], [0.3, 0.74], [0, 0.78]].map(([x, y]) => new Vector2(x, y)), 64), brass);
+  stand.castShadow = true;
+  group.add(c.group, stand);
+  return { group, look: () => {} };
 }
 function tasbih(): Built {
   const group = new Group();
@@ -97,7 +106,7 @@ function tasbih(): Built {
   const hook = new Mesh(new TorusGeometry(0.045, 0.006, 12, 40), gold);
   hook.position.y = 1.6;
   group.add(hook);
-  return { group, height: 1.64, look: (l) => goal(wood, l.hex) };
+  return { group, look: (l) => goal(wood, l.hex) };
 }
 async function janamaz(): Promise<Built> {
   const src = (await import("./mats.json")).default as Record<string, string>;
@@ -124,7 +133,7 @@ async function janamaz(): Promise<Built> {
   group.add(fringe);
   const maps = new Map<string, Texture>(), loader = new TextureLoader();
   return {
-    group, height: 1.6,
+    group,
     look: (l) => {
       const url = src[l.colour] ?? src.Aubergine;
       let t = maps.get(url);
@@ -133,7 +142,10 @@ async function janamaz(): Promise<Built> {
     },
   };
 }
-const make = { abaya, ihram, tasbih: async () => tasbih(), janamaz };
+const make: Record<Model3D, () => Promise<Built>> = {
+  abaya: () => garment("abaya"), open: () => garment("open"), batwing: () => garment("batwing"), jilbab: () => garment("jilbab"), burqa: () => garment("burqa"), thobe: () => garment("thobe"),
+  ihram: () => garment("ihram"), tasbih: async () => tasbih(), janamaz, cap: capAlone,
+};
 
 /** Colours glide to their new value instead of snapping. */
 const goals = new Map<MeshStandardMaterial, Color>();
@@ -153,12 +165,16 @@ function shadow() {
 export function createStage(canvas: HTMLCanvasElement, still: boolean) {
   const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12;
+  gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap;
   const scene = new Scene(), cam = new PerspectiveCamera(26, 1, 0.1, 30), spin = new Group();
   const pm = new PMREMGenerator(gl);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45; pm.dispose();
   const key = new DirectionalLight("#fff4e6", 2.5), rim = new DirectionalLight("#e9e4ff", 1.1);
   key.position.set(-2.4, 3, 3); rim.position.set(3, 2.4, -2.5);
-  scene.add(new HemisphereLight("#ffffff", "#8d7a80", 0.5), key, rim, spin, shadow());
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 7;
+  Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.9, bottom: -1.2, near: 0.5, far: 9 });
+  const floor = new Mesh(new PlaneGeometry(6, 6), new ShadowMaterial({ opacity: 0.11 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  scene.add(new HemisphereLight("#ffffff", "#8d7a80", 0.5), key, rim, spin, floor, shadow());
 
   const built = new Map<Model3D, Promise<Built>>();
   let now: Built | null = null, want: Look | null = null;
@@ -178,8 +194,8 @@ export function createStage(canvas: HTMLCanvasElement, still: boolean) {
     spin.rotation.y = yaw - (1 - e) * 1.4;
     spin.position.y = (1 - e) * -0.06;
     // Fit the item with a little air, also in narrow frames.
-    const fit = Math.max(2.12, 1.24 / cam.aspect), dist = fit / 2 / Math.tan((13 * Math.PI) / 180) / zoom;
-    const look = 0.7 + (zoom - 1) * 0.42;
+    const fit = Math.max(2.32, 1.24 / cam.aspect), dist = fit / 2 / Math.tan((13 * Math.PI) / 180) / zoom;
+    const look = 0.8 + (zoom - 1) * 0.5;
     cam.position.set(0, look + Math.sin(tilt) * dist, Math.cos(tilt) * dist); cam.lookAt(0, look, 0);
     gl.render(scene, cam);
     dirty = false;

@@ -14,8 +14,15 @@ export const shop = {
     "https://www.google.com/maps/place/UK+Abaya/@33.6888836,73.0314089,17z/data=!4m6!3m5!1s0x38dfbf003a9f3b5b:0x381ca85184a6a0d!8m2!3d33.6888836!4d73.0314089!16s%2Fg%2F11z566vly0",
   directionsUrl:
     "https://www.google.com/maps/dir/?api=1&destination=33.6888836,73.0314089",
-  /** Add profile links when the pages exist, e.g. { label: "Instagram", href: "https://…" }. */
-  social: [] as { label: string; href: string }[],
+  /**
+   * PLACEHOLDERS. The handles are made up and the links open each app's front page.
+   * Put the shop's real handle and profile link here, for example https://www.instagram.com/yourshop/.
+   */
+  social: [
+    { app: "Instagram", handle: "@ukabaya.demo", href: "https://www.instagram.com/" },
+    { app: "Facebook", handle: "UK Abaya Demo", href: "https://www.facebook.com/" },
+    { app: "TikTok", handle: "@ukabaya.demo", href: "https://www.tiktok.com/" },
+  ],
 } as const;
 
 export const siteUrl =

@@ -10,3 +10,7 @@ export const Minus = () => <svg {...s} {...l}><path d="M5 12h14" /></svg>;
 export const Check = () => <svg {...s} {...l}><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>;
 export const Menu = () => <svg {...s} {...l}><path d="M4 8h16M4 16h16" /></svg>;
 export const Turn = () => <svg {...s} {...l}><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>;
+export const Search = () => <svg {...s} {...l}><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4.500 4.500" /></svg>;
+export const Instagram = () => <svg {...s} {...l}><rect x="3.500" y="3.500" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></svg>;
+export const Facebook = () => <svg {...s} fill="currentColor"><path d="M13.700 21v-8h2.700l.4-3.100h-3.100V7.900c0-.9.3-1.500 1.600-1.500H17V3.600a22 22 0 0 0-2.400-.1c-2.400 0-4 1.400-4 4.100v2.300H7.900V13h2.700v8h3.100Z" /></svg>;
+export const TikTok = () => <svg {...s} fill="currentColor"><path d="M16.500 3h-3v12.300a2.500 2.500 0 1 1-2.500-2.500l.5.050V9.700a5.600 5.600 0 1 0 5 5.600V9a7 7 0 0 0 4 1.300v-3A4.200 4.200 0 0 1 16.500 3Z" /></svg>;

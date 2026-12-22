@@ -1,5 +1,6 @@
 import { BagProvider } from "@/components/Bag";
 import { BagDrawer } from "@/components/BagDrawer";
+import { Follow } from "@/components/Follow";
 import { Guide } from "@/components/Guide";
 import { Header } from "@/components/Header";
 import { WhatsApp } from "@/components/Icons";
@@ -11,14 +12,17 @@ import { Rail } from "@/components/Rail";
 import { Shop } from "@/components/Shop";
 import { Studio } from "@/components/Studio";
 import { Visit } from "@/components/Visit";
+import { page } from "@/lib/order";
 import { helloMessage, shop, waLink } from "@/lib/shop";
 
 const order = [
-  ["Build your list", "Pick colours and lengths, look at pieces in 3D, and add them to your bag."],
-  ["Send it on WhatsApp", "Your list arrives ready typed. We check stock and reply with prices and photos."],
-  ["Pay and receive", "Agree payment with us in the chat, then collect from G-9 Markaz or arrange delivery."],
+  ["Place your order", "Choose colours and sizes, add your name and WhatsApp number, and place the order. You get an order number."],
+  ["Send it on WhatsApp", "The whole order is already written. Press send and it reaches the shop."],
+  ["We confirm", "We check stock and reply with the total and how to pay. Your order page then shows it as confirmed."],
+  ["Collect or get it delivered", "Pick it up in G-9 Markaz or have it sent to you. We message you when it is ready."],
 ];
 const faqs = [
+  ["Is my order confirmed when I place it?", "Not yet. It is confirmed when the shop replies on WhatsApp with the total. You can follow it on your order page."],
   ["How do I pay?", "On WhatsApp, after we confirm your order. We send the payment details in the chat. This website never asks for card or bank details."],
   ["Can I see real photos before I buy?", "Yes. Ask on WhatsApp and we will send photos of the exact piece."],
   ["Which abaya length should I take?", "Send us your height, and your shoulder-to-floor measurement if you have it. We will suggest a length."],
@@ -34,13 +38,13 @@ export default function Home() {
         <section className="hero" id="top">
           <picture>
             <source media="(max-width: 860px)" srcSet="/img/hero-m.webp" width={960} height={1200} />
-            <img src="/img/hero.webp" alt="White ihram cloths, a tasbih and a rolled prayer mat on marble, beside a fall of aubergine fabric" width={2000} height={1125} fetchPriority="high" />
+            <img src="/img/hero.webp" alt="Five mannequins in a black burqa, white thobe, green abaya, camel abaya and aubergine abaya with gold cuffs" width={2000} height={1125} fetchPriority="high" />
           </picture>
           <span className="curtain" aria-hidden="true" />
           <div className="wrap hero-t">
             <p className="urdu" lang="ur" dir="rtl">عمرہ کا سارا سامان، ایک ہی دکان پر</p>
             <h1>Everything for your Umrah, from one shop</h1>
-            <p className="lede">Abayas, hijabs, ihram, tasbih and janamaz, from our shop in G-9 Markaz, Islamabad.</p>
+            <p className="lede">Abayas, burqas, thobes, ihram and all the small things, from our shop in G-9 Markaz, Islamabad.</p>
             <div className="row">
               <a className="btn btn-solid" href="#shop">Shop the collection</a>
               <a className="btn btn-line" href={waLink(helloMessage)} target="_blank" rel="noopener noreferrer"><WhatsApp />Ask on WhatsApp</a>
@@ -67,14 +71,15 @@ export default function Home() {
           </div>
         </section>
       </main>
+      <Follow />
       <footer className="foot">
         <div className="wrap foot-in">
-          <div><Logo tone="light" /><p>Abayas, hijabs and Umrah essentials in G-9 Markaz, Islamabad.</p></div>
-          <nav aria-label="Footer"><a href="#studio">3D view</a><a href="#shop">Shop</a><a href="#guide">Umrah guide</a><a href="#packing">Packing list</a><a href="#visit">Visit us</a></nav>
+          <div><Logo tone="light" /><p>Abayas, burqas, menswear and Umrah essentials in G-9 Markaz, Islamabad.</p></div>
+          <nav aria-label="Footer"><a href="#studio">3D view</a><a href="#shop">Shop</a><a href="#guide">Umrah guide</a><a href="#packing">Packing list</a><a href="#visit">Visit us</a><a href={page("order")}>Your orders</a></nav>
           <div className="foot-c">
             <a href={waLink(helloMessage)} target="_blank" rel="noopener noreferrer">WhatsApp {shop.phoneDisplay}</a>
             <a href={shop.mapsUrl} target="_blank" rel="noopener noreferrer">Google Maps</a>
-            {shop.social.map((s) => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>)}
+            {shop.social.map((s) => <a key={s.app} href={s.href} target="_blank" rel="noopener noreferrer">{s.app} {s.handle}</a>)}
           </div>
         </div>
       </footer>

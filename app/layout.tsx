@@ -10,7 +10,7 @@ const urdu = localFont({ src: "../fonts/Nastaliq.woff2", variable: "--f-urdu", w
 const arabic = localFont({ src: "../fonts/Amiri.woff2", variable: "--f-arabic", display: "swap", preload: false, adjustFontFallback: false });
 
 const title = "UK Abaya | Abayas and Umrah essentials in G-9 Markaz, Islamabad";
-const description = "Abayas, hijabs, ihram, tasbih, janamaz and Umrah guides from UK Abaya in G-9 Markaz (Karachi Company), Islamabad. Order on WhatsApp.";
+const description = "Abayas, burqas, hijabs, thobes, ihram and Umrah essentials from UK Abaya in G-9 Markaz (Karachi Company), Islamabad. See them in 3D and order on WhatsApp.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
