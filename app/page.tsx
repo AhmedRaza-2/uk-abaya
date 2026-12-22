@@ -46,7 +46,7 @@ export default async function Home() {
         <section className="hero" id="top">
           <div className="hero-pics">
             <img src="/img/hero-women.webp" srcSet="/img/hero-women-s.webp 648w, /img/hero-women.webp 1080w" sizes="(max-width: 860px) 60vw, 34vw" alt="Woman in a rose embroidered dress and long shawl" width={1080} height={1506} fetchPriority="high" />
-            <img src="/img/hero-man.webp" srcSet="/img/hero-man-s.webp 504w, /img/hero-man.webp 840w" sizes="(max-width: 860px) 40vw, 24vw" alt="Man in a white kameez" width={840} height={1235} />
+            <img src="/img/hero-man.webp" srcSet="/img/hero-man-s.webp 504w, /img/hero-man.webp 840w" sizes="(max-width: 860px) 40vw, 24vw" alt="Man in a brown waistcoat and white shalwar kameez" width={840} height={1235} />
             <span className="curtain" aria-hidden="true" />
           </div>
           <div className="wrap hero-t">

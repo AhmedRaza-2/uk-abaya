@@ -2,13 +2,23 @@
 
 Website for UK Abaya, G-9 Markaz, Islamabad. Next.js, React, TypeScript and Motion. The shop runs it from `/admin`: products, photos, orders, discounts and reports. Customers order on the site and confirm on WhatsApp. No card or bank details are ever asked for.
 
-## Run
+## Run on your laptop
+
+Install [Node.js](https://nodejs.org) 22 or newer and [Git](https://git-scm.com), then in a terminal:
 
 ```bash
+git clone https://github.com/AhmedRaza-2/uk-abaya.git
+cd uk-abaya
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
+npm run dev        # http://localhost:3000 and http://localhost:3000/admin
 ```
+
+- **Get the latest version:** `git pull`
+- **Send your changes to GitHub:** `git add -A`, `git commit -m "what changed"`, `git push`. Once Vercel is connected to the repository, every push goes live by itself.
+- **Test data:** products, photos and orders you add on the laptop are saved in the `data` folder there. Git ignores that folder, so customer details never reach the public repository, and test orders never mix with the live shop.
+- **Photos that belong to the code** are in `public/img`.
+
+Checks: `npm run lint`, `npm run typecheck`, `npm run build`.
 
 ## Deploy to Vercel
 
@@ -66,4 +76,4 @@ Orders hold names, phone numbers and addresses. `/privacy` tells customers this.
 
 Street map geometry from OpenStreetMap contributors (ODbL). Fonts: Reem Kufi, Instrument Sans, Amiri, Noto Nastaliq Urdu (SIL Open Font License).
 
-Stock photos from Pexels (free for commercial use), pexels.com/photo/ID: 41370817, 9108863, 41370496, 41370652, 41370822, 29188546, 34721670, 34721677, 17879732, 27203218, 29264299, 36584500, 8422445, 15751052, 8911858, 19691953, 13791248, 16303976, 8748711, 15751104, 15752066, 7249704, 13776526, 13791331, 35324630, 8764257, 6368464, 19298248, 19298228, 36211965, 7129747, 35187732, 12285429, 5416864, 16001638, 33952751, 35562718, 35491615, 8692288, 5746063, 9594142, 112285, 17155333, 7249294, 8526255, 35344027, 35263645, 35324626, 7249214, 8911826, 8422398, 13791251, 18494661, 9218394, 13311029, 8164529, 16150312, 7957074. The people pictured do not endorse the shop.
+Stock photos from Pexels (free for commercial use), pexels.com/photo/ID: 41370817, 32097420, 9108863, 35491620, 13271410, 9108786, 40424712, 39165306, 9816886, 8692315, 5281463, 8894700, 7179971, 18295413, 41370496, 41370652, 41370822, 29188546, 34721670, 34721677, 17879732, 27203218, 29264299, 36584500, 8422445, 15751052, 8911858, 19691953, 13791248, 8748711, 15751104, 15752066, 7249704, 13776526, 13791331, 35324630, 8764257, 6368464, 19298248, 19298228, 36211965, 7129747, 33952751, 35562718, 5746063, 9594142, 112285, 17155333, 7249294, 8526255, 35344027, 35263645, 35324626, 7249214, 8911826, 8422398, 13791251, 18494661, 9218394, 13311029, 8164529, 16150312, 7957074. The people pictured do not endorse the shop.
