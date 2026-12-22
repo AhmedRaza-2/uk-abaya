@@ -1,15 +1,14 @@
 "use client";
 import { useEffect } from "react";
-import { codeIn, unpack, type Order } from "@/lib/order";
 
-/** Reads an order from the page link once, then tidies the address bar. */
-export function useLinkOrder(got: (o: Order | null) => void) {
+/** Reads the part of an order link after # once, then tidies the address bar. */
+export function useLinkOrder(got: (hash: string) => void) {
   useEffect(() => {
     const read = () => {
-      const code = codeIn(location.hash);
-      if (!code) return;
-      got(unpack(code));
+      const h = location.hash;
+      if (!isOrderLink(h)) return;
       history.replaceState(null, "", location.pathname + location.search);
+      got(h);
     };
     read();
     window.addEventListener("hashchange", read);
@@ -17,3 +16,4 @@ export function useLinkOrder(got: (o: Order | null) => void) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
+export const isOrderLink = (hash: string) => /^#(o|id|t)=/.test(hash);

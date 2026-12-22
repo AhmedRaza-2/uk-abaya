@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { defaults, heights, lineKey, shotFor } from "@/lib/products";
+import { portable } from "@/lib/order";
+import { carry, heights, lineKey, pic, shotFor } from "@/lib/products";
 import { waLink } from "@/lib/shop";
 import { useBag } from "./Bag";
 import { Price, useCatalogue, type Item } from "./Catalogue";
@@ -16,6 +17,14 @@ export function ProductView() {
     if (view && !d.open) d.showModal();
     if (!view && d.open) d.close();
   }, [view]);
+  // A shared link such as /?p=abaya-royal opens that product.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("p");
+    if (!id) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (item(id)) setView({ id });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const p = view && item(view.id);
   return (
     <dialog ref={ref} className="pv" aria-labelledby="pv-h" onClose={() => setView(null)} onClick={(e) => { if (e.target === e.currentTarget) setView(null); }}>
@@ -26,27 +35,35 @@ export function ProductView() {
 
 function Detail({ p, start, close }: { p: Item; start: string[]; close: () => void }) {
   const { add, setOpen } = useBag();
-  const [picks, setPicks] = useState(() => defaults(p).map((d, i) => start[i] ?? d));
+  const [picks, setPicks] = useState(() => carry(p, start));
   const [n, setN] = useState(1);
+  const [shown, setShown] = useState<string | null>(null), [copied, setCopied] = useState(false);
   const [added, setAdded] = useState(false);
-  const pick = (i: number, v: string) => { setPicks((x) => x.map((o, k) => (k === i ? v : o))); setAdded(false); };
+  const pick = (i: number, v: string) => { setPicks((x) => x.map((o, k) => (k === i ? v : o))); setAdded(false); setShown(null); };
   const colourAt = p.options?.findIndex((o) => o.label === "Colour") ?? -1;
   const colour = picks[colourAt];
-  const first = colourAt >= 0 ? p.options![colourAt].values[0].name : "";
-  const image = shotFor(p, picks);
-  const other = colour && colour !== first && image === p.image;
+  const first = Object.entries(p.shots ?? {}).find(([, x]) => x === p.image)?.[0] ?? (colourAt >= 0 ? p.options![colourAt].values[0].name : "");
+  const image = shown ?? shotFor(p, picks);
+  const share = async () => {
+    const url = `${location.origin}/?p=${p.id}`;
+    if (navigator.share) { await navigator.share({ title: `${p.name}, UK Abaya`, url }).catch(() => {}); return; }
+    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { prompt("Copy this link", url); }
+  };
+  const other = !shown && colour && colour !== first && image === p.image;
   const said = (p.options ?? []).map((o, i) => `${o.label}: ${picks[i]}`).join(", ");
   return (
     <div className="pv-in">
       <button className="icon-btn pv-x" onClick={close} aria-label="Close"><Close /></button>
       <div className="pv-pic">
-        <img key={image} src={`/img/${image}.webp`} alt={image === p.image ? p.alt : `${p.name} in ${colour.toLowerCase()}`} width={800} height={1000} />
+        <img key={image} src={pic(image)} alt={image === p.image ? p.alt : shown ? `${p.name}, another photo` : `${p.name} in ${colour.toLowerCase()}`} width={800} height={1000} />
         {other && <span className="tag">Shown in {first.toLowerCase()}</span>}
+        {p.more && <div className="thumbs" role="group" aria-label="Photos">{p.more.map((m, k) => <button key={m} aria-label={`Photo ${k + 1}`} aria-pressed={m === image} onClick={() => setShown(m)}><img src={pic(m, true)} alt="" width={56} height={70} /></button>)}</div>}
       </div>
       <div className="pv-t">
         <div>
           <h2 id="pv-h">{p.name}</h2>
-          <p className="soft">{p.detail}. {p.photo === "model" ? "This is a drawing. Ask us for a photo of the piece in stock." : p.photo === "style" ? "This photo shows the style. Ask us for a picture of the piece in stock." : "Photographed in our shop."}</p>
+          <p className="soft">{p.detail && `${p.detail}. `}{p.photo === "model" ? "This is a drawing. Ask us for a photo of the piece in stock." : p.photo === "style" ? "This photo shows the style. Ask us for a picture of the piece in stock." : "Photographed in our shop."}</p>
+          {p.about && <p className="about">{p.about}</p>}
           <p className="price">{p.price ? <Price p={p} /> : "Price confirmed on WhatsApp"}</p>
         </div>
         {p.options?.map((o, i) => (
@@ -81,6 +98,7 @@ function Detail({ p, start, close }: { p: Item; start: string[]; close: () => vo
         <div className="pv-more">
           {p.model && <button className="text-btn" onClick={() => { close(); showIn3D(p.model!, picks); }}>See it in 3D</button>}
           <a className="text-btn" href={waLink(`Assalam o alaikum UK Abaya, I would like to ask about: ${p.name}${said ? ` (${said})` : ""}. Can you send a photo and the price?`)} target="_blank" rel="noopener noreferrer"><WhatsApp />Ask for photo and price</a>
+          {!portable && <button className="text-btn" onClick={share}>{copied ? "Link copied" : "Share"}</button>}
         </div>
       </div>
     </div>

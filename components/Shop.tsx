@@ -1,19 +1,19 @@
 "use client";
 import { useState } from "react";
-import { groups, type Group, type Product } from "@/lib/products";
+import { pic, type Group, type Product } from "@/lib/products";
 import { AddButton, useBag } from "./Bag";
 import { Price, useCatalogue } from "./Catalogue";
 import { Search } from "./Icons";
 
-const FIRST = 10;
+const FIRST = 11;
 
 export function Shop() {
-  const { setView } = useBag(), { list: all } = useCatalogue();
+  const { setView } = useBag(), { list: all, groups } = useCatalogue();
   const [g, setG] = useState<Group | "all">("all");
   const [n, setN] = useState(FIRST);
   const [q, setQ] = useState("");
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (p: Product) => { const t = `${p.name} ${p.detail} ${groups.find((x) => x.id === p.group)!.label} ${p.options?.flatMap((o) => o.values.map((v) => v.name)).join(" ") ?? ""}`.toLowerCase(); return words.every((w) => t.includes(w)); };
+  const hit = (p: Product) => { const t = `${p.name} ${p.detail} ${groups.find((x) => x.id === p.group)?.label} ${p.options?.flatMap((o) => o.values.map((v) => v.name)).join(" ") ?? ""}`.toLowerCase(); return words.every((w) => t.includes(w)); };
   const list = all.filter((p) => (g === "all" || p.group === g) && hit(p));
   const plain = g === "all" && !words.length;
   const shown = list.slice(0, n);
@@ -27,7 +27,7 @@ export function Shop() {
         </div>
         <div className="find"><Search /><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setN(12); }} placeholder="Search black abaya, thobe, socks" aria-label="Search the shop" /></div>
         <div className="filters" role="group" aria-label="Filter products">
-          {groups.map((x) => <button key={x.id} aria-pressed={g === x.id} onClick={() => only(x.id)}>{x.label}</button>)}
+          {[{ id: "all", label: "Everything" }, ...groups].map((x) => <button key={x.id} aria-pressed={g === x.id} onClick={() => only(x.id)}>{x.label}</button>)}
         </div>
         <p className="found" role="status">{!plain && (list.length ? `${list.length} ${list.length === 1 ? "item" : "items"}` : "Nothing matches. Try another word, or ask us on WhatsApp.")}</p>
         <ul className={`grid ${plain ? "all" : "some"}`} key={g}>
@@ -38,14 +38,14 @@ export function Shop() {
               <li key={p.id} className={wide ? "item wide" : "item"}>
                 <button className="pic" onClick={() => setView({ id: p.id })} aria-label={`${p.model ? "3D view and photo" : "Look closer"}: ${p.name}`}>
                   <picture>
-                    {wide && <source media="(min-width: 1000px)" srcSet={`/img/${p.wide}.webp`} />}
-                    <img src={`/img/${p.image}.webp`} srcSet={`/img/${p.image}-s.webp 480w, /img/${p.image}.webp 800w`} sizes="(max-width: 860px) 46vw, 300px" alt={p.alt} loading="lazy" decoding="async" width={800} height={1000} />
+                    {wide && <source srcSet={`/img/${p.wide}.webp`} />}
+                    <img src={pic(p.image)} srcSet={`${pic(p.image, true)} 480w, ${pic(p.image)} 800w`} sizes="(max-width: 860px) 46vw, 300px" alt={p.alt} loading="lazy" decoding="async" width={800} height={1000} />
                   </picture>
                   {p.out ? <span className="tag">Out of stock</span> : p.model && <span className="tag">3D view</span>}
                 </button>
                 <div className="item-t">
                   <h3>{p.name}</h3>
-                  <p>{p.detail}</p>
+                  {p.detail && <p>{p.detail}</p>}
                   {colours && <p className="mini"><span className="sr">{colours.length} colours: {colours.map((c) => c.name).join(", ")}</span>{colours.slice(0, 5).map((c) => <i key={c.name} style={{ background: c.hex }} />)}{colours.length > 5 && <span aria-hidden="true">+{colours.length - 5}</span>}</p>}
                   {p.price && <p className="price"><Price p={p} /></p>}
                 </div>

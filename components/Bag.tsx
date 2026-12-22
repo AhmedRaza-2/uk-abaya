@@ -7,14 +7,14 @@ type Items = Record<string, number>;
 const KEY = "uk-abaya-bag";
 const EMPTY: Items = {};
 
-/** Small localStorage-backed store. Unknown ids and bad quantities are dropped on read. */
+/** Small localStorage-backed store. Bad quantities are dropped on read. Items the shop does not sell now are left out by BagProvider. */
 let cache: Items | null = null;
 const listeners = new Set<() => void>();
 function clean(raw: unknown): Items {
   if (!raw || typeof raw !== "object") return EMPTY;
   return Object.fromEntries(
     Object.entries(raw as Record<string, unknown>)
-      .filter(([id, n]) => lookup(id) && Number.isInteger(n) && (n as number) > 0)
+      .filter(([id, n]) => id.length < 260 && Number.isInteger(n) && (n as number) > 0)
       .map(([id, n]) => [id, Math.min(n as number, 99)]),
   );
 }
@@ -45,7 +45,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
   const { can } = useCatalogue();
   const kept = useSyncExternalStore(subscribe, read, () => EMPTY);
   // Items the shop has hidden or marked out of stock stay saved, but cannot be ordered until they are back.
-  const items = useMemo(() => Object.fromEntries(Object.entries(kept).filter(([k]) => can(lookup(k)!.id))), [kept, can]);
+  const items = useMemo(() => Object.fromEntries(Object.entries(kept).filter(([k]) => { const l = lookup(k); return !!l && can(l.id); })), [kept, can]);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>(null);
   const [said, setSaid] = useState("");

@@ -1,6 +1,6 @@
 # UK Abaya
 
-Website for UK Abaya, G-9 Markaz, Islamabad. Next.js, React, TypeScript and Motion. Orders go to the shop's WhatsApp, so the site holds no customer or payment data.
+Website for UK Abaya, G-9 Markaz, Islamabad. Next.js, React, TypeScript and Motion. The shop runs it from `/admin`: products, photos, orders, discounts and reports. Customers order on the site and confirm on WhatsApp. No card or bank details are ever asked for.
 
 ## Run
 
@@ -12,7 +12,10 @@ npm run build      # production build
 
 ## Deploy to Vercel
 
-Import the repository at vercel.com/new. No settings are needed. With a custom domain, set `NEXT_PUBLIC_SITE_URL` to it, for example `https://ukabaya.pk`.
+1. Import the repository at vercel.com/new.
+2. In the project open Storage, add Upstash for Redis, connect it to the project and redeploy. Vercel fills in `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Products, photos, orders and the changed password are all kept there.
+
+Without step 2 the website still works and orders still arrive on WhatsApp, but `/admin` cannot save. With a custom domain, set `NEXT_PUBLIC_SITE_URL` to it, for example `https://ukabaya.pk`.
 
 ## Change things
 
@@ -25,18 +28,21 @@ Import the repository at vercel.com/new. No settings are needed. With a custom d
 
 ## Admin panel
 
-`/admin` asks for a username and password. It has three pages:
+`/admin` asks for a username and password.
 
-- **Orders:** confirm orders that arrive on WhatsApp.
-- **Products and prices:** price, crossed-out old price, in stock, and show or hide, for every product.
-- **Shop details:** a message at the top of the website, the usual delivery charge, and the social links.
+- **Orders:** every order placed on the website, on any phone. Confirm, mark as paid, sent or completed, add a courier number or a private note, print a bill, search. Checks for new orders every 30 seconds.
+- **Products:** add, edit, copy, hide or delete. Up to 8 photos each, cropped and made smaller in the browser. Colours, sizes, categories, price and old price, stock. Products that came with the site can be edited and hidden.
+- **Discounts:** codes for a percentage or an amount, with a smallest order and a last day.
+- **Reports:** sales, best sellers, months, and a CSV file for Excel.
+- **Shop details:** heading, message at the top, delivery charge, free delivery, payment text, social links, password.
 
-A save shows on the website at once.
+A save shows on the website at once. If two people edit at the same time, the second is asked to reload, so nothing is overwritten.
 
-**Password:** this repository is public, so `lib/admin-auth.ts` holds only a one-way hash. To choose your own login, set `ADMIN_USER` and `ADMIN_PASSWORD` in Vercel under Settings, Environment Variables, then redeploy. Use a long password that is not used anywhere else.
+**Password:** this repository is public, so `lib/admin-auth.ts` holds only a one-way hash. Change the password in Shop details. If it is forgotten, set `ADMIN_USER` and a new `ADMIN_PASSWORD` in Vercel under Settings, Environment Variables, then redeploy.
 
-**Storage:** Vercel cannot write to its own disk. In the Vercel project open Storage, add Upstash for Redis, connect it to this project and redeploy. Vercel fills in `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it the website works, but `/admin` cannot save prices. On your own computer or server, changes are kept in `data/settings.json`.
+**Storage:** `lib/store.ts` is the only file that reads and writes data. On Vercel it uses Upstash Redis. On your own computer or a single server it uses the `data` folder. Keep that folder private and back it up.
 
+## Products in the code
 
 **Options:** each product lists its own `options` (colour, length, size, beads). They are starting values, so check them against real stock. The first value is preselected. Every choice goes into the WhatsApp message.
 
@@ -48,18 +54,16 @@ A save shows on the website at once.
 
 ## How orders work
 
-1. The customer places an order in the bag. It gets a number such as `UK-7F3K2`, is saved on their device, and is sent to the shop on WhatsApp. The message ends with a link to `/admin`.
-2. The shop taps that link. `/admin` lists the order. Enter the prices, delivery charge and payment details, then press "Confirm order and tell customer". WhatsApp opens with the reply already written.
-3. The customer's link opens `/order`, which shows the order as confirmed. "Sent" and "Completed" work the same way.
+1. The customer places an order. The server checks that each item is on sale, takes prices and discount from the shop's settings, and saves it. The customer gets a number such as `UK-7F3K2` and a ready WhatsApp message.
+2. The shop opens the order in `/admin`, checks prices and delivery, and presses "Confirm order and tell customer". WhatsApp opens with the reply written.
+3. The customer follows the order at `/order`. The link holds a secret key. On another phone they can find it with the order number and their phone number.
 
-Orders are not kept on a server. An order travels inside the link after `#`, which browsers do not send to the server, and is stored in the browser that opened it. This means:
+If the storage cannot be reached, the whole order travels inside the WhatsApp link instead, so it is not lost.
 
-- `/admin` shows only orders opened in that browser. Use one phone or computer for the shop, and do not clear its browsing data.
-- Links are not signed, so a customer could make a page that says "confirmed". The shop's own list and WhatsApp chat are the record.
-- For several staff, shared order lists or online payment, keep orders in a database. `lib/order-store.ts` is the only file that reads and writes orders.
+Orders hold names, phone numbers and addresses. `/privacy` tells customers this. Delete an order in `/admin` when someone asks.
 
 ## Credits
 
 Street map geometry from OpenStreetMap contributors (ODbL). Fonts: Reem Kufi, Instrument Sans, Amiri, Noto Nastaliq Urdu (SIL Open Font License).
 
-Stock photos from Pexels (free for commercial use), pexels.com/photo/ID: 7249286, 36584500, 20404749, 8422445, 15751052, 8911858, 19691953, 13791248, 16303976, 8748711, 36765972, 34201019, 7249735, 15751104, 15752066, 7249704, 7249371, 13776526, 13791331, 35324630, 36058467, 8764257, 6368464, 19298248, 19298228, 36211965, 7129747, 35187732, 12285429, 5416864, 16001638, 33952751, 35562718, 35491615, 8692288, 5746063, 9594142, 112285, 17155333, 7249294, 8526255, 35344027, 35263645, 35324626, 7249214, 8911826, 32279506, 8422398, 13791251, 31655420, 18494661, 9218394, 20434767, 31841238, 13311029, 8164529, 16150312, 7957074. The people pictured do not endorse the shop.
+Stock photos from Pexels (free for commercial use), pexels.com/photo/ID: 41370817, 9108863, 41370496, 41370652, 41370822, 29188546, 34721670, 34721677, 17879732, 27203218, 29264299, 36584500, 8422445, 15751052, 8911858, 19691953, 13791248, 16303976, 8748711, 15751104, 15752066, 7249704, 13776526, 13791331, 35324630, 8764257, 6368464, 19298248, 19298228, 36211965, 7129747, 35187732, 12285429, 5416864, 16001638, 33952751, 35562718, 35491615, 8692288, 5746063, 9594142, 112285, 17155333, 7249294, 8526255, 35344027, 35263645, 35324626, 7249214, 8911826, 8422398, 13791251, 18494661, 9218394, 13311029, 8164529, 16150312, 7957074. The people pictured do not endorse the shop.

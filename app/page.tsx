@@ -1,5 +1,5 @@
 import { BagProvider } from "@/components/Bag";
-import { CatalogueProvider, Notice } from "@/components/Catalogue";
+import { CatalogueProvider, HeroText, Notice } from "@/components/Catalogue";
 import { BagDrawer } from "@/components/BagDrawer";
 import { Follow, SocialLinks } from "@/components/Follow";
 import { Guide } from "@/components/Guide";
@@ -15,6 +15,7 @@ import { Studio } from "@/components/Studio";
 import { Visit } from "@/components/Visit";
 import { page } from "@/lib/order";
 import { readSettings } from "@/lib/settings-store";
+import { forVisitors } from "@/lib/settings";
 import { helloMessage, shop, waLink } from "@/lib/shop";
 
 const order = [
@@ -35,7 +36,7 @@ const faqs = [
 export const revalidate = 300;
 
 export default async function Home() {
-  const settings = await readSettings();
+  const settings = forVisitors(await readSettings());
   return (
     <CatalogueProvider settings={settings}><BagProvider>
       <a className="skip" href="#main">Skip to content</a>
@@ -44,14 +45,13 @@ export default async function Home() {
       <main id="main">
         <section className="hero" id="top">
           <div className="hero-pics">
-            <img src="/img/hero-women.webp" srcSet="/img/hero-women-s.webp 648w, /img/hero-women.webp 1080w" sizes="(max-width: 860px) 60vw, 34vw" alt="Three women in embroidered abayas and hijabs" width={1080} height={1506} fetchPriority="high" />
-            <img src="/img/hero-man.webp" srcSet="/img/hero-man-s.webp 504w, /img/hero-man.webp 840w" sizes="(max-width: 860px) 40vw, 24vw" alt="Man in a white thobe and embroidered cap" width={840} height={1235} />
+            <img src="/img/hero-women.webp" srcSet="/img/hero-women-s.webp 648w, /img/hero-women.webp 1080w" sizes="(max-width: 860px) 60vw, 34vw" alt="Woman in a rose embroidered dress and long shawl" width={1080} height={1506} fetchPriority="high" />
+            <img src="/img/hero-man.webp" srcSet="/img/hero-man-s.webp 504w, /img/hero-man.webp 840w" sizes="(max-width: 860px) 40vw, 24vw" alt="Man in a white kameez" width={840} height={1235} />
             <span className="curtain" aria-hidden="true" />
           </div>
           <div className="wrap hero-t">
             <p className="urdu" lang="ur" dir="rtl">عمرہ کا سارا سامان، ایک ہی دکان پر</p>
-            <h1>Everything for your Umrah, from one shop</h1>
-            <p className="lede">Abayas, burqas, thobes, ihram and all the small things, from our shop in G-9 Markaz, Islamabad.</p>
+            <HeroText />
             <div className="row">
               <a className="btn btn-solid" href="#shop">Shop the collection</a>
               <a className="btn btn-line" href={waLink(helloMessage)} target="_blank" rel="noopener noreferrer"><WhatsApp />Ask on WhatsApp</a>
@@ -82,7 +82,7 @@ export default async function Home() {
       <footer className="foot">
         <div className="wrap foot-in">
           <div><Logo tone="light" /><p>Abayas, burqas, menswear and Umrah essentials in G-9 Markaz, Islamabad.</p></div>
-          <nav aria-label="Footer"><a href="#studio">3D view</a><a href="#shop">Shop</a><a href="#guide">Umrah guide</a><a href="#packing">Packing list</a><a href="#visit">Visit us</a><a href={page("order")}>Your orders</a></nav>
+          <nav aria-label="Footer"><a href="#studio">3D view</a><a href="#shop">Shop</a><a href="#guide">Umrah guide</a><a href="#packing">Packing list</a><a href="#visit">Visit us</a><a href={page("order")}>Your orders</a><a href={page("privacy")}>Privacy</a></nav>
           <div className="foot-c">
             <a href={waLink(helloMessage)} target="_blank" rel="noopener noreferrer">WhatsApp {shop.phoneDisplay}</a>
             <a href={shop.mapsUrl} target="_blank" rel="noopener noreferrer">Google Maps</a>

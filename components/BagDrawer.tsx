@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { cleanPhone, newId, nowMinutes, orderMessage, pack, page, portable, rupees, type Order } from "@/lib/order";
+import { call } from "@/lib/call";
+import { checkOrder, cleanPhone, newId, newKey, nowMinutes, orderMessage, pack, page, portable, rupees, type Order } from "@/lib/order";
 import { myOrders } from "@/lib/order-store";
 import { lookup } from "@/lib/products";
+import { cleanCode, codeOff, deliveryFor, live, type Code } from "@/lib/settings";
 import { shop, waLink } from "@/lib/shop";
 import { useBag } from "./Bag";
 import { useCatalogue } from "./Catalogue";
@@ -18,6 +20,8 @@ export function BagDrawer() {
   const [bad, setBad] = useState<Errors>({});
   const [placed, setPlaced] = useState<Order | null>(null);
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false), [stop, setStop] = useState("");
+  const [typed, setTyped] = useState(""), [code, setCode] = useState<Code | null>(null), [codeMsg, setCodeMsg] = useState("");
   const mine = myOrders.use();
 
   useEffect(() => {
@@ -33,8 +37,19 @@ export function BagDrawer() {
   const priceOf = (k: string) => item(lookup(k)!.id)?.price ?? 0;
   const sum = lines.reduce((s, [k, n]) => s + n * priceOf(k), 0), full = lines.every(([k]) => priceOf(k));
   const put = (k: keyof typeof f) => (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); setBad({ ...bad, [k]: undefined }); };
-  const place = (e: FormEvent) => {
+  const off = code ? codeOff([code], code.code, sum) : 0, charge = deliveryFor(settings, sum - off);
+  const offers = settings.offers || settings.codes.some((c) => live(c));
+  const apply = async () => {
+    const c = cleanCode(typed);
+    if (!c) { setCodeMsg("Enter a code."); return; }
+    if (portable) { const x = settings.codes.find((y) => y.code === c && live(y)); setCode(x ?? null); setCodeMsg(x ? "" : "This code is not valid."); return; }
+    setBusy(true);
+    const r = await call("code", "POST", { code: c, sum, full });
+    setBusy(false); setCode(r.ok ? r.data.code : null); setCodeMsg(r.ok ? "" : r.data.error ?? "Try again in a minute.");
+  };
+  const place = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const phone = cleanPhone(f.phone), no: Errors = {};
     if (!f.name.trim()) no.name = "Enter your name.";
     if (!phone) no.phone = "Enter a full number, for example 0300 1234567.";
@@ -42,8 +57,18 @@ export function BagDrawer() {
     setBad(no);
     const first = Object.keys(no)[0];
     if (first) { document.getElementById(`f-${first}`)?.focus(); return; }
-    const o: Order = { id: newId(), at: nowMinutes(), name: f.name.trim(), phone: phone!, how, address: how === "Delivery" ? f.address.trim() : "", date: f.date, note: f.note.trim(), lines, status: "new" };
-    myOrders.save(o); setPlaced(o); setSent(false); clear(); setF({ ...f, date: "", note: "" });
+    const o: Order = { id: newId(), at: nowMinutes(), name: f.name.trim(), phone: phone!, how, address: how === "Delivery" ? f.address.trim() : "", date: f.date, note: f.note.trim(), lines, status: "new", ...(code ? { code: code.code } : {}) };
+    setStop("");
+    let done = o;
+    if (!portable) {
+      setBusy(true);
+      const r = await call("orders", "POST", { ...o, key: newKey() }, 9000);
+      setBusy(false);
+      if (r.status === 409) { setStop(r.data.error); return; }
+      // Without an online copy the order still works: the WhatsApp link then carries all of it.
+      done = (r.ok && checkOrder(r.data.order)) || o;
+    } else if (sum) done = { ...o, prices: lines.map(([k]) => priceOf(k)), ...(off ? { off } : {}) };
+    myOrders.save(done); setPlaced(done); setSent(false); clear(); setCode(null); setTyped(""); setF({ ...f, date: "", note: "" });
   };
   const err = (k: keyof Errors) => ({ "aria-invalid": !!bad[k], "aria-describedby": bad[k] ? `e-${k}` : undefined });
   const say = (k: keyof Errors) => bad[k] && <span className="err" id={`e-${k}`}>{bad[k]}</span>;
@@ -61,7 +86,7 @@ export function BagDrawer() {
             <span className="tick" aria-hidden="true"><Check /></span>
             <p>Your order number is</p>
             <strong className="o-id">{placed.id}</strong>
-            <p>Send it to the shop on WhatsApp so we can confirm it. The message is already written.</p>
+            <p>{placed.key ? "The shop has your order. Send it on WhatsApp too, so we see it straight away and can reply to you there." : "Send it to the shop on WhatsApp so we can confirm it. The message is already written."}</p>
             <a className="btn btn-gold" href={waLink(orderMessage(placed))} target="_blank" rel="noopener noreferrer" onClick={() => setSent(true)}><WhatsApp />Send order on WhatsApp</a>
             {sent && <p role="status">Press send in WhatsApp. If it did not open, message {shop.phoneDisplay} with your order number.</p>}
             <ol className="progress"><li className="on">Order placed</li><li className={sent ? "on" : ""}>Sent on WhatsApp</li><li>Confirmed by the shop, with the price and how to pay</li><li>{placed.how === "Delivery" ? "Delivered to you" : "Ready to collect"}</li></ol>
@@ -81,7 +106,7 @@ export function BagDrawer() {
                 const p = lookup(id)!;
                 return (
                   <li key={id}>
-                    <img src={`/img/${p.image}.webp`} alt="" width={64} height={80} />
+                    <img src={p.src} alt="" width={64} height={80} />
                     <div><span className="bag-name">{p.name}</span>{p.choices && <span className="bag-opts">{p.choices}</span>}{!!priceOf(id) && <span className="bag-price">{rupees(priceOf(id) * n)}</span>}</div>
                     <div className="stepper small" role="group" aria-label={`Quantity of ${p.name}`}>
                       <button onClick={() => set(id, n - 1)} aria-label={n === 1 ? "Remove" : "One less"}>−</button>
@@ -109,9 +134,15 @@ export function BagDrawer() {
                 <label>Height, colours or questions (optional)<textarea id="f-note" rows={2} value={f.note} maxLength={400} onChange={put("note")} /></label>
               </div>
               <div className="bag-foot">
-                {sum > 0 && <dl className="o-sum"><div><dt>{full ? "Items" : "Priced items"}</dt><dd>{rupees(sum)}</dd></div></dl>}
-                <p>{sum > 0 && how === "Delivery" ? (settings.delivery ? `Delivery is usually ${rupees(settings.delivery)}. ` : "Delivery is extra. ") : ""}The shop confirms the {sum > 0 ? "total" : "price"} on WhatsApp before you pay anything.</p>
-                <button className="btn btn-gold" type="submit">Place order</button>
+                {offers && <div className="code-in">
+                  {code ? <p><strong>{code.code}</strong> {off ? "applied" : code.min && full ? `needs an order of ${rupees(code.min)}` : "will be applied by the shop"} <button type="button" className="text-btn" onClick={() => { setCode(null); setTyped(""); }}>Remove</button></p>
+                    : <><label htmlFor="f-code">Discount code</label><div><input id="f-code" value={typed} maxLength={16} autoComplete="off" autoCapitalize="characters" onChange={(e) => { setTyped(e.target.value); setCodeMsg(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void apply(); } }} /><button type="button" className="btn btn-line" disabled={busy} onClick={apply}>Apply</button></div></>}
+                  {codeMsg && <p className="err" role="alert">{codeMsg}</p>}
+                </div>}
+                {sum > 0 && <dl className="o-sum"><div><dt>{full ? "Items" : "Priced items"}</dt><dd>{rupees(sum)}</dd></div>{off > 0 && <><div><dt>Discount</dt><dd>-{rupees(off)}</dd></div><div><dt>After discount</dt><dd>{rupees(sum - off)}</dd></div></>}</dl>}
+                <p>{sum > 0 && how === "Delivery" ? (charge ? `Delivery is usually ${rupees(charge)}${settings.freeOver ? `, and free from ${rupees(settings.freeOver)}` : ""}. ` : settings.freeOver && settings.delivery ? "Delivery is free for this order. " : "Delivery is extra. ") : ""}The shop confirms the {sum > 0 ? "total" : "price"} on WhatsApp before you pay anything. We keep your details only to handle your order. <a href={page("privacy")}>Privacy</a></p>
+                {stop && <p className="err" role="alert">{stop}</p>}
+                <button className="btn btn-gold" type="submit" disabled={busy}>{busy ? "One moment" : "Place order"}</button>
                 <button className="text-btn" type="button" onClick={clear}>Empty bag</button>
               </div>
             </form>

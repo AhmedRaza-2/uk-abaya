@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { defaults, find, type Model3D } from "@/lib/products";
+import { base as find, carry, defaults, type Model3D } from "@/lib/products";
 import { useBag } from "./Bag";
 import { useCatalogue } from "./Catalogue";
 import { Minus, Plus, Turn } from "./Icons";
@@ -10,7 +10,7 @@ import { SHOW, type ShowDetail } from "./studio/show";
 type Item = { model: Model3D; id: string; tab: string; note: string; look?: string; alt?: string };
 const sets: { name: string; items: Item[] }[] = [
   { name: "Women", items: [
-    { model: "abaya", id: "abaya-plain", tab: "Abaya", look: "abaya-gold", alt: find("abaya-gold")!.alt, note: "Our plain abaya in every colour from the rail. Try it with gold cuffs, and see how it falls at the back." },
+    { model: "abaya", id: "abaya-plain", tab: "Abaya", look: "velvet-gold", alt: find("velvet-gold")!.alt, note: "Our plain abaya in every colour from the rail. Try it with gold cuffs, and see how it falls at the back." },
     { model: "open", id: "abaya-open-gold", tab: "Open front", note: "Worn open over a long dress, with a border down both sides." },
     { model: "batwing", id: "abaya-butterfly", tab: "Butterfly", note: "Wide through the arm and narrow at the wrist, so the shape stays loose." },
     { model: "burqa", id: "burqa-full", tab: "Burqa", note: "Khimar, skirt and niqab. Turn it to see how much it covers from the side." },
@@ -74,7 +74,7 @@ export function Studio() {
   useEffect(() => {
     const on = (e: Event) => { const d = (e as CustomEvent<ShowDetail>).detail; const own = find(items.find((i) => i.model === d.model)!.id)!;
       // Several products share a model, so carry over only the choices this one also offers.
-      setAt(d.model); setPicks((x) => ({ ...x, [d.model]: defaults(own).map((v, k) => own.options![k].values.find((o) => d.picks.includes(o.name))?.name ?? v) })); };
+      setAt(d.model); setPicks((x) => ({ ...x, [d.model]: carry(own, d.picks) })); };
     window.addEventListener(SHOW, on);
     return () => window.removeEventListener(SHOW, on);
   }, []);

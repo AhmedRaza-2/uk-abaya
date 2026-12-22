@@ -3,7 +3,7 @@ import { useCatalogue } from "./Catalogue";
 import { Facebook, Instagram, TikTok } from "./Icons";
 
 const icon = { Instagram: <Instagram />, Facebook: <Facebook />, TikTok: <TikTok /> };
-const pics = ["abaya-emerald", "thobe-collar", "abaya-stripe", "gown-lilac", "cap", "kaftan-taupe"];
+const pics = ["abaya-emerald", "thobe-collar", "chadar", "gown-lilac", "cap", "kaftan-blush"];
 
 /** Footer links. */
 export function SocialLinks() {
